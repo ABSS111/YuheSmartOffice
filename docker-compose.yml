@@ -1,0 +1,74 @@
+# =============================================================================
+# 测试环境部署：Django + Celery
+#
+# 启动命令：docker compose --env-file .env up -d
+#
+#   应用配置由 .env.test 提供（不含基础设施）
+#   基础设施（MySQL/Redis/MinIO/ES）连接信息由下方 environment 段注入
+#   NLTK 数据 + MacBERT 模型通过卷挂载（宿主机目录 → 容器内 /models）
+# =============================================================================
+
+services:
+
+  # ---- Django (Gunicorn) ----
+  django:
+    image: ${APP_IMAGE:-yf-rag-app:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: never
+    container_name: yf-rag-django
+    command: ["django"]
+    env_file: .env
+    volumes:
+      - /opt/app/yf-rag/nltk_data:/root/nltk_data:ro
+      - /opt/app/yf-rag/hfl--chinese-macbert-base:/models/chinese-macbert-base:ro
+      - /opt/app/yf-rag/.trie_cache:/app/code/.trie_cache
+      - /opt/app/yf-rag/django-logs:/app/code/logs
+    ports:
+      - "${DJANGO_PORT:-9380}:9380"
+    restart: on-failure:5
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9380/api/schema/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+    networks:
+      - yf-rag
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  # ---- Celery Worker ----
+  celery:
+    image: ${APP_IMAGE:-yf-rag-app:latest}
+    pull_policy: never
+    container_name: yf-rag-celery
+    command: ["celery"]
+    env_file: .env
+    volumes:
+      - /opt/app/yf-rag/nltk_data:/root/nltk_data:ro
+      - /opt/app/yf-rag/hfl--chinese-macbert-base:/models/chinese-macbert-base:ro
+      - /opt/app/yf-rag/.trie_cache:/app/code/.trie_cache
+      - /opt/app/yf-rag/celery-logs:/app/code/logs
+    restart: on-failure:10
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A __000__django inspect ping --timeout 10 || exit 1"]
+      interval: 30s
+      timeout: 15s
+      start_period: 90s
+      retries: 5
+    networks:
+      - yf-rag
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+networks:
+  yf-rag:
+    name: yf-rag-test

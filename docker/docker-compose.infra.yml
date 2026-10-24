@@ -1,0 +1,208 @@
+# =============================================================================
+# YF Vision RAG —— 本地基础设施编排（Windows + Docker Desktop）
+#
+# ── 本机实测状态 ────────────────────────────────────────────────────────────
+#   MySQL          复用本机原生 MySQL Server 8.4.6 @ 127.0.0.1:3306（不进 Docker）
+#   Redis          镜像已在本机：redis:7-alpine（57.8MB）
+#   Elasticsearch  镜像已在本机：8.13.4（1.88GB）
+#   MinIO          镜像当前拿不到，放在 storage profile 里，见文末「镜像获取」
+#
+# ── 启动命令 ────────────────────────────────────────────────────────────────
+#   默认（Redis + Elasticsearch，立即可用）：
+#     docker compose -f docker/docker-compose.infra.yml up -d
+#   连 MinIO 一起（先准备好镜像）：
+#     docker compose -f docker/docker-compose.infra.yml --profile storage up -d
+#   停止：
+#     docker compose -f docker/docker-compose.infra.yml down
+#   连数据卷一起清掉：
+#     docker compose -f docker/docker-compose.infra.yml down -v
+#   只看状态：
+#     docker compose -f docker/docker-compose.infra.yml ps
+#
+# ── 凭证（与 .env.local 严格对齐，改这里必须同步改 .env.local）─────────────
+#   MySQL        127.0.0.1:3306   root / root              库 yf_vision_rag
+#   Redis        127.0.0.1:6379   密码 123456              DB 12/13/14
+#   MinIO        127.0.0.1:9000   minioadmin / minioadmin123   桶 kb-vision
+#   ES           http://127.0.0.1:9200   无认证
+#
+# ── 前置要求 ────────────────────────────────────────────────────────────────
+#   Docker Desktop 使用 WSL2 后端。Elasticsearch 需要调内核参数，否则起不来：
+#     wsl -d docker-desktop sysctl -w vm.max_map_count=262144
+#   （Docker Desktop 重启后失效，需要重新执行）
+#   建议给 Docker Desktop 分配 8GB 以上内存。
+# =============================================================================
+
+name: yf-rag-infra
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Redis —— 三合一：Celery broker(DB13) / result backend(DB14) / Django 缓存(DB12)
+  # 密码必须为 123456，.env.local 里写死；用三个 DB 号，一个实例就够
+  # 队列和缓存丢了不影响数据正确性，但开 AOF 可避免解析任务丢失
+  # ---------------------------------------------------------------------------
+  redis:
+    image: ${REDIS_IMAGE:-redis:7-alpine}
+    container_name: yf-rag-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - "123456"
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - yf-rag-infra
+
+  # ---------------------------------------------------------------------------
+  # Elasticsearch —— 切片存储 + BM25 全文 + 稠密向量检索
+  # 必须单节点 + 关闭安全认证：.env.local 里 ES_USERNAME / ES_PASSWORD 为空
+  # 副本数默认 0（settings.py:421），单节点不会产生 unassigned shard
+  # 索引由代码自动创建（ragflow_{kb_id}），无需预建
+  # ---------------------------------------------------------------------------
+  elasticsearch:
+    image: ${ES_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:8.13.4}
+    container_name: yf-rag-es
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      # 堆内存起步 1g；索引变大或报 OOM 时往上调，但不超过宿主机内存一半
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      bootstrap.memory_lock: "true"
+      TZ: Asia/Shanghai
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - yf-rag-infra
+
+  # ---------------------------------------------------------------------------
+  # MinIO —— 对象存储：文档原文件 / 解析出的图片 / 页图
+  # 桶 kb-vision 由代码首次使用时自动创建（__001__rag/storage/factory.py:49）
+  # 健康检查桶 txtxtxtxt1（settings.py:351）同样自动创建
+  #
+  # 归在 storage profile 下：镜像缺失时不会阻塞 Redis / ES 启动。
+  # 启动需显式加 --profile storage。
+  # ---------------------------------------------------------------------------
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: yf-rag-minio
+    restart: unless-stopped
+    profiles: ["storage"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+      TZ: Asia/Shanghai
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web 控制台，排查问题用
+    volumes:
+      - minio_data:/data
+    # 不配 healthcheck：官方镜像很精简，curl / mc 不一定存在，
+    # 写了反而可能长期显示 unhealthy。用 9001 控制台人工确认即可。
+    networks:
+      - yf-rag-infra
+
+# =============================================================================
+# 镜像获取（本机网络实测结论）
+#
+# Docker Hub 的 registry-1.docker.io 在本机不可达（连接被重置）。
+#   Redis  ✅ 已通过 daocloud 镜像拉取并重打标签：
+#             docker pull docker.m.daocloud.io/library/redis:7-alpine
+#             docker tag docker.m.daocloud.io/library/redis:7-alpine redis:7-alpine
+#   ES     ✅ docker.elastic.co 可直连，已拉取完成
+#
+#   MinIO  ❌ 以下渠道全部不可用（2026-10 实测）：
+#             docker.io/minio/minio          → 网络不可达
+#             docker.m.daocloud.io/minio/... → denied
+#             docker.1ms.run/minio/...       → not found
+#             hub.rat.dev/minio/...          → not found
+#             docker.xuanyuan.me/minio/...   → 未返回镜像
+#             quay.io/minio/minio            → 仓库已转非公开，拿 token 后 manifest 仍 401
+#             dl.min.io Windows 二进制        → 全部 410
+#
+#   拿到 MinIO 镜像后，任选其一：
+#     A. 有代理/VPN 时：
+#          docker pull minio/minio:latest
+#     B. 从能联网的机器导出再导入：
+#          docker save minio/minio:latest -o minio.tar
+#          docker load -i minio.tar
+#     C. 换 S3 兼容替代品（RustFS / Garage / SeaweedFS 等），
+#        然后用环境变量覆盖镜像，例如：
+#          $env:MINIO_IMAGE="rustfs/rustfs:latest"
+#        注意：替代品需兼容标准 S3 操作，代码用的是 MinIO Python SDK
+#        （put_object / get_object / make_bucket / list_objects / presigned_url）。
+#
+# Redis / ES 同样可用环境变量覆盖镜像：
+#   $env:REDIS_IMAGE="docker.m.daocloud.io/library/redis:7-alpine"
+#   $env:ES_IMAGE="docker.elastic.co/elasticsearch/elasticsearch:8.13.4"
+# =============================================================================
+
+volumes:
+  redis_data:
+  minio_data:
+  es_data:
+  # MySQL 复用本机原生实例，此卷仅在启用下方 mysql 服务时使用（保留备用）
+  mysql_data:
+
+networks:
+  yf-rag-infra:
+    name: yf-rag-infra
+
+# =============================================================================
+# 附：如需把 MySQL 也放进 Docker
+#
+# 本机 3306 已被原生 MySQL Server 8.4.6 占用，且承载着其他项目的库，不能停。
+# 若确实要容器化，取消下面注释，并二选一：
+#   1) 把端口改成 "3307:3306"，同时在 .env.local 里把 DB_PORT 改成 3307；
+#   2) 先停掉本机 MySQL 服务腾出 3306，保持 "3306:3306" 不变。
+# =============================================================================
+#  mysql:
+#    image: ${MYSQL_IMAGE:-mysql:8.0}
+#    container_name: yf-rag-mysql
+#    restart: unless-stopped
+#    environment:
+#      MYSQL_ROOT_PASSWORD: "1234"
+#      MYSQL_DATABASE: "yf_vision_rag"
+#      TZ: Asia/Shanghai
+#    command:
+#      - --character-set-server=utf8mb4
+#      - --collation-server=utf8mb4_unicode_ci
+#    ports:
+#      - "3307:3306"
+#    volumes:
+#      - mysql_data:/var/lib/mysql
+#    healthcheck:
+#      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p1234"]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 10
+#      start_period: 40s
+#    networks:
+#      - yf-rag-infra
