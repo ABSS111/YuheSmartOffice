@@ -140,3 +140,25 @@ class AgentTool(models.Model):
                 name="chk_agent_tool_target",
             ),
         ]
+
+
+class AgentConversation(models.Model):
+    """智能体会话的归属与列表信息，消息由 Checkpointer 保存。"""
+
+    thread_id = models.CharField(primary_key=True, max_length=64)
+    tenant_id = models.CharField(max_length=64, db_collation="utf8mb4_bin")
+    user_id = models.CharField(max_length=255, db_collation="utf8mb4_bin")
+    agent_id = models.CharField(max_length=64, db_collation="utf8mb4_bin")
+    conversation_id = models.CharField(max_length=64)
+    name = models.CharField(max_length=80)
+    updated_at = models.DateTimeField()
+    deleted = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "agent_conversation"
+        indexes = [
+            models.Index(
+                fields=["tenant_id", "user_id", "agent_id", "deleted", "-updated_at"],
+                name="idx_agent_conv_scope",
+            ),
+        ]

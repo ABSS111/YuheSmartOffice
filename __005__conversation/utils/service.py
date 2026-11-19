@@ -8,7 +8,6 @@ import json
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from typing import Any
 
@@ -651,9 +650,6 @@ def _log_chunk_details(chunks, original_ids=None, rerank_model=None):
     logger.info("\n{}", "\n".join(output_lines))
 
 
-_vision_retrieval_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="vision-retrieval")
-
-
 def _retrieve_text_chunks(assistant_cfg, question: str, kb_ids: list[str], kb):
     started = time.monotonic()
     try:
@@ -714,6 +710,8 @@ def _do_retrieval(
     highlight_question: str | None = None,
 ):
     """执行知识库检索，返回 (chunks, reference_dict, doc_aggs)。"""
+    from __010__colpali.retrieve.retriever import vision_retrieval_pool
+
     started = time.monotonic()
     kb_ids = kb_ids_override if kb_ids_override is not None else assistant_cfg.kb_ids
     kb = Knowledgebase.objects.filter(id=kb_ids[0]).first() if kb_ids else None
@@ -724,7 +722,7 @@ def _do_retrieval(
     chunks, doc_aggs, doc_aggs_es, pages = [], [], [], []
     vision_retrieval_ok = True
     if rag_mode == "hybrid":
-        vision = _vision_retrieval_pool.submit(_retrieve_vision_pages, kb, question)
+        vision = vision_retrieval_pool.submit(_retrieve_vision_pages, kb, question)
         try:
             chunks, doc_aggs, doc_aggs_es = _retrieve_text_chunks(assistant_cfg, question, kb_ids, kb)
             pages, vision_retrieval_ok = vision.result()
@@ -756,24 +754,10 @@ def _do_retrieval(
 
 
 def _retrieve_vision_pages(kb: Knowledgebase, question: str) -> tuple[list[dict], bool]:
-    started = time.monotonic()
-    from __010__colpali.index.vision_index import get_vision_model
-    from __010__colpali.paths import BYALDI_DIR
-    from __010__colpali.retrieve.retriever import retrieve_documents
+    from __010__colpali.retrieve.retriever import retrieve_vision_pages
 
-    rag = get_vision_model(kb.id, BYALDI_DIR)
-    logger.info("视觉索引准备耗时 {:.3f}s kb_id={}", time.monotonic() - started, kb.id)
-    if rag is None:
-        return [], False
     k = int(getattr(kb, "page_top_n", None) or 3)
-    pages, retrieval_ok = retrieve_documents(rag, question, kb.id, k=k, return_status=True)
-    for page in pages:
-        page["kind"] = "page"
-        rel = page.get("image") or ""
-        page["url"] = f"/media/pages/{rel}".replace("\\", "/")
-        if page.get("doc_name") and not page.get("document_id"):
-            page["document_id"] = page.get("doc_name")
-    return pages, retrieval_ok
+    return retrieve_vision_pages(kb.id, question, k)
 
 
 def _save_conversation(

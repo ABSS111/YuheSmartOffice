@@ -120,6 +120,8 @@
   .ref-block { margin-top:8px; padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; max-width:720px; }
   .ref-title { font-size:12px; font-weight:600; color:var(--text); margin-bottom:6px; }
   .ref-text { font-size:12px; line-height:1.6; color:var(--muted); white-space:pre-wrap; word-break:break-word; max-height:120px; overflow:auto; }
+  .ref-page-preview { display:inline-flex; padding:0; border:0; background:transparent; }
+  .ref-page-preview img { max-width:180px; max-height:220px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#f8fafc; }
   .conv-layout { display:grid; grid-template-columns:280px minmax(0,1fr); gap:16px; }
   .conv-list { height:520px; overflow-y:auto; border:1px solid var(--border); border-radius:16px; background:#fff; }
   .conv-item { padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; }
@@ -264,6 +266,17 @@
 .agent-test-toolbar {display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .agent-test-selector {width:min(420px,100%);min-width:0}
 .agent-test-toolbar button,.agent-test-form button {flex:none}
+.agent-test-layout > .card {min-width:0;margin-bottom:0}
+.agent-test-history-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.agent-test-history-head h3 {margin:0}
+.agent-test-history {height:auto;max-height:min(63dvh,565px)}
+.agent-test-history .conv-item {display:flex;align-items:center;gap:6px;padding:4px 8px}
+.agent-test-history .conv-item:last-child {border-bottom:0}
+.agent-test-history .conv-item > button:first-child {flex:1;min-width:0;text-align:left;background:none;color:var(--text);border:0;padding:6px 4px}
+.agent-test-history .conv-item .name {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-test-history .conv-item .meta {display:block;font-weight:400}
+.agent-test-history-status {padding:12px;margin:0}
+.agent-test-history-status button {margin-top:6px}
 .agent-test-meta {font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:8px}
 .agent-test-log {margin:14px 0 12px;min-height:270px;height:min(52dvh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:11px;background:#fbfcff;padding:15px}
 .agent-test-log:has(.agent-test-empty) {display:grid;place-items:center}
@@ -271,10 +284,14 @@
 .agent-test-empty strong {font-size:14px}
 .agent-test-empty p {margin:0}
 .agent-test-log .msg-item .text {white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-test-tools {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
 .agent-test-error {margin-top:5px;font-size:12px;color:var(--err);overflow-wrap:anywhere}
 .agent-test-form {display:flex;align-items:flex-end;gap:8px}
 .agent-test-form textarea {min-width:0;line-height:1.5}
-.agent-test-card button:disabled {cursor:default;opacity:.55}
+.agent-test-layout button:disabled {cursor:default;opacity:.55}
+@media(max-width:980px) {
+  .agent-test-history {max-height:190px}
+}
 @media(max-width:570px) {
   .catalog-fields {grid-template-columns:minmax(0,1fr)}
   .catalog-empty {padding:32px 12px}
@@ -674,21 +691,29 @@
   <!-- 智能体目录使用同一套列表和编辑组件，数据保存在本地浏览器。 -->
   <section id="tab-agentStudio" class="tab catalog-page" aria-label="智能体管理"></section>
   <section id="tab-agentTest" class="tab catalog-page" aria-label="智能体测试">
-    <div class="card agent-test-card">
-      <div class="agent-test-toolbar">
-        <label class="catalog-field agent-test-selector" for="agentTestSelect">
-          <span>测试智能体</span>
-          <select id="agentTestSelect"></select>
-        </label>
-        <button type="button" class="secondary" id="agentTestReset">新会话</button>
+    <div class="conv-layout agent-test-layout">
+      <aside class="card" aria-labelledby="agentTestHistoryTitle">
+        <div class="agent-test-history-head">
+          <h3 id="agentTestHistoryTitle">会话历史</h3>
+          <button type="button" class="secondary small" id="agentTestReset">新建会话</button>
+        </div>
+        <div class="conv-list agent-test-history" id="agentTestHistory"></div>
+      </aside>
+      <div class="card">
+        <div class="agent-test-toolbar">
+          <label class="catalog-field agent-test-selector" for="agentTestSelect">
+            <span>测试智能体</span>
+            <select id="agentTestSelect"></select>
+          </label>
+        </div>
+        <p class="agent-test-meta" id="agentTestMeta" hidden></p>
+        <div class="agent-test-log" id="agentTestLog" role="log" aria-label="测试会话消息" tabindex="0"></div>
+        <form id="agentTestForm" class="agent-test-form">
+          <textarea id="agentTestInput" rows="2" placeholder="输入消息" aria-label="测试消息"></textarea>
+          <button type="submit" id="agentTestSend">发送</button>
+        </form>
+        <p class="hint">Enter 发送，Shift + Enter 换行。</p>
       </div>
-      <p class="agent-test-meta" id="agentTestMeta" hidden></p>
-      <div class="agent-test-log" id="agentTestLog" role="log" aria-label="测试会话消息" tabindex="0"></div>
-      <form id="agentTestForm" class="agent-test-form">
-        <textarea id="agentTestInput" rows="2" placeholder="输入消息" aria-label="测试消息"></textarea>
-        <button type="submit" id="agentTestSend">发送</button>
-      </form>
-      <p class="hint" id="agentTestHint">Enter 发送，Shift + Enter 换行。测试会话保留在当前页面。</p>
     </div>
   </section>
   <section id="tab-toolCatalog" class="tab catalog-page" aria-label="工具管理"></section>
@@ -1210,19 +1235,19 @@ function filterNav() {
   });
 }
 
-function mediaUrl(path) {
+function mediaUrl(path, apiBase = API) {
   if (!path) return "";
   const s = String(path);
   if (s.startsWith("http")) return s;
-  if (s.startsWith("/")) return API + s;
-  return API + "/media/pages/" + s.replace(/^media\/pages\//, "");
+  if (s.startsWith("/")) return apiBase + s;
+  return apiBase + "/media/pages/" + s.replace(/^media\/pages\//, "");
 }
 
-function pageSrc(p) {
+function pageSrc(p, apiBase = API) {
   if (!p) return "";
-  if (p.url || p.image) return mediaUrl(p.url || ("/media/pages/" + p.image));
+  if (p.url || p.image) return mediaUrl(p.url || ("/media/pages/" + p.image), apiBase);
   const docId = p.document_id || p.doc_id || "";
-  return docId ? API + "/v1/document/image/" + docId : "";
+  return docId ? apiBase + "/v1/document/image/" + docId : "";
 }
 
 function isImageDoc(d) {
@@ -1271,6 +1296,7 @@ async function login() {
     state.authToken = r.body.data.token || "";
     localStorage.setItem("yfAuthToken", state.authToken);
     document.getElementById("chatUserId").value = user;
+    if (document.getElementById("tab-agentTest").classList.contains("active")) window.mvpCatalog?.refresh();
     toast(`登录成功：${user} / ${r.body.data.role}`);
   } else {
     toast("登录失败: " + JSON.stringify(r.body), false);
@@ -1281,6 +1307,7 @@ async function logout() {
   await api("/v1/auth/logout", { method: "POST", body: JSON.stringify(tenantBody({})) });
   state.authToken = "";
   localStorage.removeItem("yfAuthToken");
+  if (document.getElementById("tab-agentTest").classList.contains("active")) window.mvpCatalog?.refresh();
   toast("已退出");
 }
 
@@ -2496,10 +2523,15 @@ function addFeedbackActions(aiEl, conversationId, messageId) {
 function renderReferences(aiEl, reference) {
   const ref = aiEl.querySelector(".ref");
   if (!ref) return;
+  const html = referenceHtml(reference);
+  if (html) ref.innerHTML = html;
+}
+
+function referenceHtml(reference, apiBase = API) {
   const chunks = Array.isArray(reference?.chunks) ? reference.chunks : [];
   const pages = Array.isArray(reference?.pages) ? reference.pages : [];
   const textRefs = chunks.slice(0, 5).map((c, i) => {
-    const name = c.document_name || c.doc_name || c.docnm_kwd || c.document_id || `文本依据 ${i + 1}`;
+    const name = c.document_name || c.doc_name || c.docnm_kwd || c.document || c.document_id || c.doc_id || `文本依据 ${i + 1}`;
     const score = c.similarity || c.vector_similarity || c.term_similarity || c._score || "";
     const full = c.content || c.content_with_weight || c.text || "";
     const frag = c.content_highlight || "";
@@ -2513,17 +2545,19 @@ function renderReferences(aiEl, reference) {
     </div>`;
   }).join("");
   const pageRefs = pages.slice(0, 8).map((p, i) => {
-    const url = pageSrc(p);
+    const url = pageSrc(p, apiBase);
     if (!url) return "";
     const name = p.doc_name || p.document_name || `页图依据 ${i + 1}`;
     const pageNo = p.page_no || p.page || "";
     return `<div class="ref-block">
       <div class="ref-title">${esc(name)}${pageNo ? " · 第 " + esc(pageNo) + " 页" : ""}</div>
-      <img onclick="previewImage('${url}','${escAttr(name)}')" src="${url}" style="max-width:180px;max-height:220px;object-fit:contain;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:#f8fafc">
+      <button type="button" class="ref-page-preview" data-reference-page data-page-title="${escAttr(name)}">
+        <img src="${escAttr(url)}" alt="${escAttr(`预览 ${name}${pageNo ? ` 第 ${pageNo} 页` : ""}`)}">
+      </button>
     </div>`;
   }).join("");
-  if (!textRefs && !pageRefs) return;
-  ref.innerHTML = `
+  if (!textRefs && !pageRefs) return "";
+  return `
     <div class="ref-tabs">
       ${textRefs ? '<span class="badge ok">文本依据</span>' : ""}
       ${pageRefs ? '<span class="badge run">页图依据</span>' : ""}
@@ -2536,9 +2570,17 @@ function renderReferences(aiEl, reference) {
 
 function previewImage(url, title) {
   document.getElementById("imgPreviewTitle").textContent = title || "页图预览";
-  document.getElementById("imgPreviewBody").innerHTML = `<img src="${url}" style="max-width:100%;max-height:76vh;object-fit:contain;border-radius:8px">`;
+  const image = document.createElement("img");
+  image.src = url;
+  image.alt = title || "页图预览";
+  image.style.cssText = "max-width:100%;max-height:76vh;object-fit:contain;border-radius:8px";
+  document.getElementById("imgPreviewBody").replaceChildren(image);
   document.getElementById("imgPreviewMask").classList.add("show");
 }
+document.addEventListener("click", event => {
+  const button = event.target.closest?.("[data-reference-page]");
+  if (button) previewImage(button.querySelector("img").src, button.dataset.pageTitle);
+});
 function closeImagePreview() {
   document.getElementById("imgPreviewMask").classList.remove("show");
 }
@@ -4698,92 +4740,216 @@ loadExperimentKbSelect();
     const root = document.getElementById("tab-agentTest");
     const selector = document.getElementById("agentTestSelect");
     const reset = document.getElementById("agentTestReset");
+    const history = document.getElementById("agentTestHistory");
     const meta = document.getElementById("agentTestMeta");
     const log = document.getElementById("agentTestLog");
     const testForm = document.getElementById("agentTestForm");
     const input = document.getElementById("agentTestInput");
     const send = document.getElementById("agentTestSend");
-    const sessions = new Map();
-    let tenant = "";
+    const scopes = new Map();
+    let identity = "";
     let selectedId = "";
+    let selectionRequest = 0;
+    let agents = [];
     let agent = null;
+    let scope = null;
     let catalogError = "";
 
-    // 当前页面按租户和智能体隔离测试历史，切换智能体时不会带入另一段对话。
-    const sessionKey = () => JSON.stringify([tenant, selectedId]);
-    const currentSession = () => sessions.get(sessionKey());
     const isActive = () => root.classList.contains("active");
+    const sameIdentity = owner => owner?.tenant === currentTenant() && owner?.token === state.authToken;
+    const currentScope = () => sameIdentity(scope) ? scope : null;
+    const isVisible = owner => isActive() && currentScope() === owner;
+    const busy = owner => Boolean(owner?.action || owner?.session?.pending);
 
-    // 智能体列表来自数据库，按租户缓存，避免每次切换标签页都重新请求。
-    const agentList = { tenant: "", items: [], error: "" };
-
-    async function loadAgentList() {
-      const current = currentTenant();
+    async function render() {
+      const request = ++selectionRequest;
+      const tenant = currentTenant();
+      const token = state.authToken;
+      const nextIdentity = JSON.stringify([tenant, token]);
+      if (identity !== nextIdentity) {
+        identity = nextIdentity;
+        scopes.clear();
+        agents = [];
+        selector.disabled = true;
+        selector.replaceChildren(new Option("正在加载智能体…", ""));
+        catalogError = "正在加载智能体…";
+        selectAgent(null);
+      }
       try {
-        const { body } = await api(`/v1/agents/agents/list?${tenantQuery({ page: 1, page_size: 100 })}`,
+        const { body } = await api(`/v1/agents/agents/list?${new URLSearchParams({ tenant_id: tenant, page: 1, page_size: 100 })}`,
           { method: "GET" }, agentApi);
+        if (request !== selectionRequest || !isActive() || !sameIdentity({ tenant, token })) return;
         if (body?.code !== 0 || !Array.isArray(body.data?.agents)) {
-          throw new Error(body?.msg || body?.message || "智能体列表读取失败。");
+          throw new Error(reportedError(body, "智能体列表读取失败。"));
         }
-        agentList.tenant = current;
-        agentList.items = body.data.agents.map(item => ({
+        agents = body.data.agents.map(item => ({
           ...item, id: item.agent_id, enabled: item.status === "1",
         }));
-        agentList.error = "";
+        catalogError = "";
       } catch (error) {
-        agentList.tenant = current;
-        agentList.items = [];
-        agentList.error = error.message || "暂时无法读取智能体列表。";
+        if (request !== selectionRequest || !isActive() || !sameIdentity({ tenant, token })) return;
+        agents = [];
+        catalogError = error.message || "暂时无法读取智能体列表。";
+      }
+      const selection = agents.find(item => item.id === selectedId) || agents.find(item => item.enabled) || agents[0];
+      const options = agents.map(item => new Option(item.name + (item.enabled ? "" : "（停用）"), item.id));
+      if (!selection) options.unshift(new Option("暂无智能体", ""));
+      selector.replaceChildren(...options);
+      selector.disabled = !selection;
+      selectedId = selection?.id || "";
+      selector.value = selectedId;
+      selectAgent(selection);
+    }
+
+    function selectAgent(selection) {
+      const previous = scope;
+      agent = selection || null;
+      scope = null;
+      if (agent) {
+        scope = scopes.get(agent.id);
+        if (!scope) {
+          scope = {
+            tenant: currentTenant(), token: state.authToken, agentId: agent.id, session: null,
+            entries: [], listRequest: 0, loading: false, error: "", action: "",
+          };
+          scopes.set(agent.id, scope);
+        }
+      }
+      meta.textContent = agent ? `${agent.id} · ${agent.model_id || "默认对话模型"}` : "";
+      meta.hidden = !agent;
+      if (previous !== scope) input.value = "";
+      renderMessages();
+      renderHistory();
+      if (scope) loadHistory(scope);
+    }
+
+    function renderHistory() {
+      const owner = currentScope();
+      const disabled = busy(owner) ? "disabled" : "";
+      const status = owner?.error || (owner?.loading ? "正在加载会话…" : "暂无历史会话");
+      const rows = (owner?.entries || []).map(entry => {
+        const id = escAttr(entry.conversation_id);
+        const name = esc(entry.name || entry.conversation_id);
+        const selected = entry.conversation_id === owner.session?.id;
+        const date = new Date(entry.updated_at).toLocaleString("zh-CN", { hour12: false });
+        return `<div class="conv-item${selected ? " active" : ""}">
+          <button type="button" data-agent-conversation="${id}" aria-pressed="${selected}" ${disabled}>
+            <span class="name" title="${escAttr(entry.name)}">${name}</span><span class="meta">${esc(date)}</span>
+          </button>
+          <button type="button" class="danger small" data-agent-delete-conversation="${id}"
+            aria-label="删除会话 ${escAttr(entry.name)}" ${disabled}>删除</button>
+        </div>`;
+      }).join("");
+      const retry = owner?.error && owner.token ? '<button type="button" class="secondary small" data-agent-retry-history>重试</button>' : "";
+      history.innerHTML = rows + (!rows || owner?.error
+        ? `<div class="hint agent-test-history-status" role="status">${esc(status)}${retry ? `<br>${retry}` : ""}</div>` : "");
+      reset.disabled = !owner?.token || !agent?.enabled || busy(owner);
+    }
+
+    async function historyRequest(owner, fallback, { method = "GET", id } = {}) {
+      const query = new URLSearchParams({ tenant_id: owner.tenant });
+      if (id !== undefined) query.set("conversation_id", id);
+      const path = `/v1/internal/agents/${encodeURIComponent(owner.agentId)}/conversations${id === undefined ? "" : "/detail"}`;
+      const { body } = await api(`${path}?${query}`, { method, signal: AbortSignal.timeout(15000) }, agentApi);
+      if (body?.code !== 0) throw new Error(reportedError(body, fallback));
+      return body.data;
+    }
+
+    async function loadHistory(owner) {
+      if (!sameIdentity(owner)) return;
+      const request = ++owner.listRequest;
+      owner.error = owner.token ? "" : "请登录后查看会话历史。";
+      owner.loading = Boolean(owner.token);
+      if (isVisible(owner)) renderHistory();
+      if (!owner.token) return;
+      try {
+        const entries = await historyRequest(owner, "读取会话列表失败。");
+        if (request === owner.listRequest) owner.entries = Array.isArray(entries) ? entries : [];
+      } catch (error) {
+        if (request === owner.listRequest) owner.error = error.message || "读取会话列表失败。";
+      } finally {
+        if (request === owner.listRequest) {
+          owner.loading = false;
+          if (isVisible(owner)) renderHistory();
+        }
       }
     }
 
-    function render() {
-      const previous = sessionKey();
-      if (tenant !== currentTenant()) {
-        tenant = currentTenant();
-        selectedId = "";
+    async function changeConversation(owner, id, remove) {
+      if (busy(owner)) return;
+      const entry = owner.entries.find(item => item.conversation_id === id);
+      if (!entry) return;
+      if (remove && !window.confirm(`确认删除会话「${entry.name || id}」？`)) return;
+      owner.action = remove ? "delete" : "open";
+      renderMessages();
+      renderHistory();
+      const fallback = remove ? "删除会话失败。" : "打开会话失败。";
+      try {
+        if (remove) {
+          await historyRequest(owner, fallback, { method: "DELETE", id });
+          owner.entries = owner.entries.filter(item => item.conversation_id !== id);
+          if (owner.session?.id === id) owner.session = null;
+          loadHistory(owner);
+          if (isVisible(owner)) toast("会话已删除");
+        } else {
+          const data = await historyRequest(owner, fallback, { id });
+          if (!Array.isArray(data?.messages)) throw new Error(fallback);
+          owner.session = { id, messages: data.messages, pending: null };
+        }
+        if (isVisible(owner)) input.value = "";
+      } catch (error) {
+        if (isVisible(owner)) toast(error.message || fallback, false);
+      } finally {
+        owner.action = "";
+        if (isVisible(owner)) {
+          renderHistory();
+          renderMessages();
+        }
       }
-      loadAgentList().then(() => {
-        if (!isActive()) return;
-        const agents = agentList.items;
-        catalogError = agentList.error;
-        agent = agents.find(item => item.id === selectedId && item.enabled) || agents.find(item => item.enabled) || null;
-        selectedId = agent?.id || "";
-        const options = agents.map(item => `<option value="${escAttr(item.id)}" ${item.enabled ? "" : "disabled"}>${esc(item.name)}${item.enabled ? "" : "（停用）"}</option>`);
-        if (!agent) options.unshift('<option value="">暂无启用的智能体</option>');
-        selector.innerHTML = options.join("");
-        selector.value = selectedId;
-        selector.disabled = !agent;
-        meta.textContent = agent ? `${agent.id} · ${agent.model_id || "默认对话模型"}` : "";
-        meta.hidden = !agent;
-        if (previous !== sessionKey()) input.value = "";
-        renderMessages();
-      });
     }
 
     function updateComposer() {
-      const session = currentSession();
-      const pending = Boolean(session?.pending);
-      input.disabled = !agent;
+      const owner = currentScope();
+      const pending = Boolean(owner?.session?.pending);
+      input.disabled = !owner?.token || !agent?.enabled || Boolean(owner.action);
       send.disabled = input.disabled || pending || !input.value.trim();
       send.textContent = pending ? "等待回复" : "发送";
-      reset.disabled = !agent || !session?.turns.length;
     }
 
     function renderMessages() {
-      const session = currentSession();
+      const owner = currentScope();
+      const session = owner?.session;
       if (!agent) {
-        log.innerHTML = `<div class="agent-test-empty"><strong>${esc(catalogError || "暂无可测试的智能体")}</strong>
+        log.innerHTML = `<div class="agent-test-empty"><strong>${esc(catalogError || "暂无智能体")}</strong>
           <button type="button" class="secondary small" data-agent-test-manage>打开智能体管理</button></div>`;
-      } else if (!session?.turns.length) {
-        log.innerHTML = '<div class="agent-test-empty"><strong>发送第一条测试消息</strong><p class="hint">回复将显示在这里。</p></div>';
+      } else if (owner?.action === "open") {
+        log.innerHTML = '<div class="agent-test-empty" role="status"><strong>正在打开会话…</strong></div>';
+      } else if (!session?.messages.length) {
+        const label = !owner?.token ? "请登录后测试智能体"
+          : agent.enabled ? "发送第一条测试消息" : "智能体已停用，可查看和删除历史会话";
+        log.innerHTML = `<div class="agent-test-empty"><strong>${label}</strong></div>`;
       } else {
-        log.innerHTML = session.turns.map((turn, index) => {
-          const waiting = session.pending && index === session.turns.length - 1;
-          return `<div class="msg-item user"><div class="who">你</div><div class="text">${esc(turn.question)}</div></div>
-            <div class="msg-item ai"><div class="who">${esc(agent.name)}</div>
-              <div class="text" ${waiting ? "data-agent-test-reply" : ""}>${esc(turn.answer || (waiting ? "正在等待回复…" : ""))}</div>
-              ${turn.error ? `<p class="agent-test-error" role="alert">${esc(turn.error)}</p>` : ""}
+        log.innerHTML = session.messages.map((message, index) => {
+          if (message.role === "user") {
+            return `<div class="msg-item user"><div class="who">你</div><div class="text">${esc(message.content)}</div></div>`;
+          }
+          const waiting = session.pending && index === session.messages.length - 1;
+          const details = message.details;
+          const tools = (details?.tools_used || []).map(tool =>
+            `<span class="badge" title="${escAttr(tool.identifier)}">${esc(tool.name || tool.identifier)}${tool.count > 1 ? ` ×${esc(tool.count)}` : ""}</span>`
+          ).join("");
+          const reference = replyReference(details);
+          const evidence = referenceHtml(reference, agentApi);
+          const visionNote = {
+            unavailable: "页图检索暂不可用。",
+            no_hit: "本轮未召回页图。",
+          }[reference.visionStatus] || "";
+          return `<div class="msg-item ai"><div class="who">${esc(agent.name)}</div>
+              <div class="text" ${waiting ? "data-agent-test-reply" : ""}>${esc(message.content || (waiting ? "正在等待回复…" : ""))}</div>
+              ${tools ? `<div class="agent-test-tools"><span class="hint">本轮使用工具</span>${tools}</div>` : ""}
+              ${evidence ? `<div class="ref">${evidence}</div>` : ""}
+              ${visionNote ? `<p class="hint">${visionNote}</p>` : ""}
+              ${message.error ? `<p class="agent-test-error" role="alert">${esc(message.error)}</p>` : ""}
             </div>`;
         }).join("");
       }
@@ -4796,10 +4962,18 @@ loadExperimentKbSelect();
       return typeof message === "string" && message.trim() ? message : fallback;
     }
 
+    function replyReference(data, previous) {
+      const reference = { ...previous, ...data?.reference };
+      if (Array.isArray(data?.references)) reference.chunks = data.references;
+      if (Array.isArray(data?.pages)) reference.pages = data.pages;
+      if (typeof data?.vision_status === "string") reference.visionStatus = data.vision_status;
+      return reference;
+    }
+
     async function readStream(response, onAnswer) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let answer = "";
+      const reply = { answer: "", details: {} };
       let buffer = "";
       try {
         while (true) {
@@ -4812,16 +4986,18 @@ loadExperimentKbSelect();
             const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
               .map(line => line.slice(5).trimStart()).join("\n");
             if (!data) continue;
-            if (data === "[DONE]") return answer;
+            if (data === "[DONE]") return reply;
             const payload = JSON.parse(data);
             if (payload?.code && payload.code !== 0) throw new Error(reportedError(payload, "智能体回复中断。"));
-            if (payload?.data === true) return answer;
+            if (payload?.data === true) return reply;
+            reply.details.reference = replyReference(payload?.data, reply.details.reference);
+            if (Array.isArray(payload?.data?.tools_used)) reply.details.tools_used = payload.data.tools_used;
             if (typeof payload?.data?.answer === "string" && !payload.data.is_step_prompt) {
-              answer = payload.data.answer;
-              onAnswer(answer);
+              reply.answer = payload.data.answer;
+              onAnswer(reply.answer);
             }
           }
-          if (done) return answer;
+          if (done) return reply;
         }
       } finally {
         await reader.cancel().catch(() => {});
@@ -4829,16 +5005,20 @@ loadExperimentKbSelect();
       }
     }
 
-    async function requestReply(agentId, requestTenant, session, messages, signal, onAnswer) {
-      const response = await fetch(`${agentApi}/v1/internal/agents/${encodeURIComponent(agentId)}/chat`, {
+    async function requestReply(owner, session, question, onAnswer) {
+      const response = await fetch(`${agentApi}/v1/internal/agents/${encodeURIComponent(owner.agentId)}/chat`, {
         method: "POST",
-        signal,
+        signal: AbortSignal.timeout(120000),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json, text/event-stream",
-          ...(state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {}),
+          Authorization: `Bearer ${owner.token}`,
         },
-        body: JSON.stringify({ tenant_id: requestTenant, conversation_id: session.id, messages }),
+        body: JSON.stringify({
+          tenant_id: owner.tenant,
+          conversation_id: session.id,
+          messages: [{ role: "user", content: question }],
+        }),
       });
       if (response.ok && response.headers.get("content-type")?.includes("text/event-stream")) {
         return readStream(response, onAnswer);
@@ -4846,63 +5026,78 @@ loadExperimentKbSelect();
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         const fallback = response.status === 404 ? "智能体对话接口或所选智能体暂不可用。" : `对话请求失败（HTTP ${response.status}）。`;
-        throw new Error(reportedError(payload, fallback));
+        const error = new Error(reportedError(payload, fallback));
+        error.details = payload?.data;
+        throw error;
       }
       if (payload?.code !== 0 || typeof payload?.data?.answer !== "string") {
         throw new Error(reportedError(payload, "后端未返回可显示的智能体回复。"));
       }
-      return payload.data.answer;
+      return { answer: payload.data.answer, details: payload.data };
     }
 
     async function submit(event) {
       event.preventDefault();
       const question = input.value.trim();
-      if (!agent || !question || currentSession()?.pending) return;
-      let session = currentSession();
+      const owner = currentScope();
+      if (!owner?.token || !agent?.enabled || !question || busy(owner)) return;
+      let session = owner.session;
       if (!session) {
-        session = { id: newCatalogId("conv"), turns: [], pending: null };
-        sessions.set(sessionKey(), session);
+        session = { id: newCatalogId("conv"), messages: [], pending: false };
+        owner.session = session;
       }
-      const messages = session.turns.filter(turn => turn.complete).flatMap(turn => [
-        { role: "user", content: turn.question }, { role: "assistant", content: turn.answer },
-      ]);
-      messages.push({ role: "user", content: question });
-      const turn = { question, answer: "", error: "", complete: false };
-      const controller = new AbortController();
-      session.turns.push(turn);
-      session.pending = controller;
+      const assistant = { role: "assistant", content: "" };
+      session.messages.push({ role: "user", content: question }, assistant);
+      session.pending = true;
       input.value = "";
       renderMessages();
+      renderHistory();
       try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
-        turn.answer = await requestReply(agent.id, tenant, session, messages, signal, answer => {
-          turn.answer = answer;
-          if (!isActive() || currentSession() !== session) return;
+        const reply = await requestReply(owner, session, question, answer => {
+          assistant.content = answer;
+          if (!isVisible(owner)) return;
           const output = log.querySelector("[data-agent-test-reply]");
           if (output) output.textContent = answer;
           log.scrollTop = log.scrollHeight;
         });
-        if (!turn.answer.trim()) throw new Error("智能体没有返回消息。");
-        turn.complete = true;
+        assistant.content = reply.answer;
+        assistant.details = reply.details;
+        if (!assistant.content.trim()) throw new Error("智能体没有返回消息。");
+        loadHistory(owner);
       } catch (error) {
-        if (!controller.signal.aborted) {
-          turn.error = error.name === "TimeoutError" ? "等待智能体回复超时。"
-            : error instanceof TypeError ? "无法连接智能体对话接口，请检查后端服务。"
-            : error.message || "测试请求失败。";
-        }
+        assistant.details = error.details ?? assistant.details;
+        assistant.error = error.name === "TimeoutError" ? "等待智能体回复超时。"
+          : error instanceof TypeError ? "无法连接智能体对话接口，请检查后端服务。"
+          : error.message || "测试请求失败。";
       } finally {
-        session.pending = null;
-        if (isActive() && currentSession() === session) renderMessages();
+        session.pending = false;
+        if (isVisible(owner)) {
+          renderMessages();
+          renderHistory();
+        }
       }
     }
 
-    selector.addEventListener("change", () => { selectedId = selector.value; input.value = ""; render(); });
+    selector.addEventListener("change", () => {
+      selectedId = selector.value;
+      selectAgent(agents.find(item => item.id === selectedId));
+    });
     reset.addEventListener("click", () => {
-      currentSession()?.pending?.abort();
-      sessions.delete(sessionKey());
+      const owner = currentScope();
+      if (!owner?.token || !agent?.enabled || busy(owner)) return;
+      owner.session = null;
       input.value = "";
       renderMessages();
+      renderHistory();
       if (!input.disabled) input.focus();
+    });
+    history.addEventListener("click", event => {
+      const owner = currentScope();
+      const button = event.target.closest("button");
+      if (!owner || !button) return;
+      if ("agentRetryHistory" in button.dataset) loadHistory(owner);
+      else if ("agentDeleteConversation" in button.dataset) changeConversation(owner, button.dataset.agentDeleteConversation, true);
+      else if ("agentConversation" in button.dataset) changeConversation(owner, button.dataset.agentConversation, false);
     });
     log.addEventListener("click", event => {
       if (event.target.closest("[data-agent-test-manage]")) switchTab("agentStudio");
@@ -4918,7 +5113,6 @@ loadExperimentKbSelect();
       isActive,
       render,
       open(id) {
-        tenant = currentTenant();
         selectedId = id;
         input.value = "";
         switchTab("agentTest");

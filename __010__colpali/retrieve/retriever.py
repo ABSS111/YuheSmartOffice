@@ -8,8 +8,33 @@ from __010__colpali.paths import PAGE_IMAGE_DIR, get_logger
 import time
 import hashlib
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 logger = get_logger(__name__)
+
+vision_retrieval_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="vision-retrieval")
+
+
+def retrieve_vision_pages(kb_id: str, question: str, top_n: int) -> tuple[list[dict], bool]:
+    """检索指定知识库的页图，并返回问答界面使用的页码和图片地址。"""
+    from __010__colpali.index.vision_index import get_vision_model
+    from __010__colpali.paths import BYALDI_DIR
+
+    started = time.monotonic()
+    rag = get_vision_model(kb_id, BYALDI_DIR)
+    logger.info("视觉索引准备耗时 {:.3f}s kb_id={}", time.monotonic() - started, kb_id)
+    if rag is None:
+        return [], False
+
+    pages, retrieval_ok = retrieve_documents(rag, question, kb_id, k=top_n, return_status=True)
+    for page in pages:
+        page["kind"] = "page"
+        rel = page.get("image") or ""
+        page["url"] = f"/media/pages/{rel}".replace("\\", "/")
+        if page.get("doc_name") and not page.get("document_id"):
+            page["document_id"] = page["doc_name"]
+    return pages, retrieval_ok
+
 
 def retrieve_documents(RAG, query, session_id, k=3, *, return_status=False):
     """

@@ -34,6 +34,7 @@ def retrieve_knowledge_chunks(kb: Knowledgebase, query: str) -> list[dict]:
     result = es_service.retrieve_chunks(
         kb_ids=[kb.id], question=query, embedding=build_query_embedding(query, model_name=kb.embd_id),
         page=1, size=6, top_k=1024, similarity_threshold=0.2, vector_similarity_weight=0.3,
+        include_custom_kb=False,
     )
     return result.chunks
 

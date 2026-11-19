@@ -16,7 +16,7 @@ class AgentChatMessageSerializer(serializers.Serializer):
 
 
 class AgentChatRequestSerializer(serializers.Serializer):
-    """接收测试页面携带的对话历史，系统提示词与工具消息由后端生成。"""
+    """接收会话编号和本轮消息，同时兼容回传完整历史的旧请求。"""
     tenant_id = serializers.CharField(max_length=64, required=False)
     conversation_id = serializers.CharField(max_length=64, required=False)
     messages = AgentChatMessageSerializer(many=True, allow_empty=False)
@@ -25,3 +25,11 @@ class AgentChatRequestSerializer(serializers.Serializer):
         if messages[-1]["role"] != "user":
             raise serializers.ValidationError("最后一条消息必须是用户提问。")
         return messages
+
+
+class AgentConversationQuerySerializer(serializers.Serializer):
+    tenant_id = serializers.CharField(max_length=64, required=False)
+
+
+class AgentConversationDetailSerializer(AgentConversationQuerySerializer):
+    conversation_id = serializers.CharField(max_length=64)

@@ -2,13 +2,17 @@
 
 import asyncio
 import re
+from collections.abc import Awaitable, Callable
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from langchain.agents import create_agent
+from langchain.agents.middleware import ToolCallRequest, wrap_tool_call
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_openai import ChatOpenAI
+from langgraph.types import Command
 
 from __001__rag.llm.factory import resolve_model_config
 
@@ -19,6 +23,11 @@ from .builtin_tools import INTERNAL_TOOLS
 from .knowledge import AgentContext, build_knowledge_search
 
 _KNOWLEDGE_HANDLERS = {"kb_search", "demo_knowledge_search"}
+
+
+def _tool_model_name(identifier: str) -> str:
+    # OpenAI 兼容模型的工具名只接受字母、数字、下划线和连字符。
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", identifier)
 
 
 async def build_agent(agent_id: str, *, tenant_id: str):
@@ -48,24 +57,44 @@ async def build_agent_from_config(
     *,
     allow_knowledge_search: bool = True,
     response_instructions: str = "",
+    on_tool_used: Callable[[str, str], None] | None = None,
 ):
     """用已经校验过的快照创建 Agent，支持由外层流程统一负责知识库检索。"""
-    tools = await _resolve_tools(config, allow_knowledge_search=allow_knowledge_search)
+    tools, tool_labels = await _resolve_tools(config, allow_knowledge_search=allow_knowledge_search)
     prompt_parts = [config["system_prompt"] or ""]
     for skill in config["skills"]:
         if skill["status"] == "1" and skill["content"].strip():
             prompt_parts.append(f"## Skill：{skill['name']}\n{skill['content']}")
     prompt_parts.append(response_instructions)
 
+    middleware = []
+    if on_tool_used is not None:
+        @wrap_tool_call
+        async def record_tool_use(
+            request: ToolCallRequest,
+            handler: Callable[[ToolCallRequest], Awaitable[ToolMessage | Command]],
+        ) -> ToolMessage | Command:
+            # 模型发出的未知工具名没有对应的执行对象。
+            if request.tool is not None:
+                name = request.tool.name
+                on_tool_used(*tool_labels.get(name, (name, name)))
+            return await handler(request)
+
+        middleware.append(record_tool_use)
+
     return create_agent(
         model=model,
         tools=tools,
         system_prompt="\n\n".join(filter(None, prompt_parts)) or None,
         context_schema=AgentContext,
+        middleware=middleware,
+        checkpointer=False,  # 会话历史由外层图保存。
     )
 
 
-async def _resolve_tools(config: dict, *, allow_knowledge_search: bool) -> list[BaseTool]:
+async def _resolve_tools(
+    config: dict, *, allow_knowledge_search: bool,
+) -> tuple[list[BaseTool], dict[str, tuple[str, str]]]:
     enabled = [tool for tool in config["tools"] if tool["status"] == "1"]
     knowledge_search = None
     if allow_knowledge_search and config["kb_status"] == 1 and config["kb_id"]:
@@ -73,6 +102,7 @@ async def _resolve_tools(config: dict, *, allow_knowledge_search: bool) -> list[
 
     discovered: dict[str, dict[str, BaseTool]] = {}
     tools = {}
+    tool_labels = {}
     for entry in enabled:
         is_knowledge_tool = (
             entry["tool_type"] == Tool.Type.INTERNAL and entry["function_name"] in _KNOWLEDGE_HANDLERS
@@ -80,10 +110,10 @@ async def _resolve_tools(config: dict, *, allow_knowledge_search: bool) -> list[
         if is_knowledge_tool and not allow_knowledge_search:
             continue
 
-        # OpenAI 兼容模型的工具名只接受字母、数字、下划线和连字符。
-        name = re.sub(r"[^a-zA-Z0-9_-]", "_", entry["identifier"])
+        name = _tool_model_name(entry["identifier"])
         if not name or len(name) > 64 or name in tools:
             raise AgentConfigError(f"工具标识无效或有冲突：{entry['identifier']}。")
+        tool_labels[name] = (entry["identifier"], entry.get("name") or entry["identifier"])
 
         if entry["tool_type"] == Tool.Type.INTERNAL:
             handler = entry["function_name"]
@@ -109,7 +139,7 @@ async def _resolve_tools(config: dict, *, allow_knowledge_search: bool) -> list[
         if knowledge_search.name in tools:
             raise AgentConfigError(f"工具标识与知识库检索工具冲突：{knowledge_search.name}。")
         tools[knowledge_search.name] = knowledge_search
-    return list(tools.values())
+    return list(tools.values()), tool_labels
 
 
 async def _resolve_mcp_tool(entry: dict, name: str, discovered: dict[str, dict[str, BaseTool]]) -> BaseTool:

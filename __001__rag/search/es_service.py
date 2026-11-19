@@ -430,9 +430,10 @@ class ESService:
         agg_fields: list[str] | None = None,
         highlight_fields: list[str] | None = None,
         order_by: OrderByExpr | None = None,
+        include_custom_kb: bool = True,
     ) -> SearchResult:
-        """统一检索入口：自动注入 CUSTOM_KB_ID、解析索引名并执行检索。"""
-        custom_kb_id: str | None = getattr(settings, "CUSTOM_KB_ID", None)
+        """解析索引名并执行检索，可按调用场景追加全局知识库。"""
+        custom_kb_id: str | None = getattr(settings, "CUSTOM_KB_ID", None) if include_custom_kb else None
         if custom_kb_id and custom_kb_id not in kb_ids:
             kb_ids = [*kb_ids, custom_kb_id]
 
@@ -463,6 +464,7 @@ class ESService:
         vector_similarity_weight: float,
         doc_ids: list[str] | None = None,
         highlight: bool = False,
+        include_custom_kb: bool = True,
     ) -> SearchResult:
         """执行混合检索：MatchTextExpr + 可选 MatchDenseExpr + FusionExpr。"""
         if not kb_ids:
@@ -513,6 +515,7 @@ class ESService:
             limit=size,
             highlight_fields=["content_with_weight"] if highlight else [],
             agg_fields=["docnm_kwd"],
+            include_custom_kb=include_custom_kb,
         )
 
     def list_chunks(
