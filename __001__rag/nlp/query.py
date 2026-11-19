@@ -178,8 +178,9 @@ class FulltextQueryer:
                     break
 
                 tk_esc = FulltextQueryer.subSpecialChar(tk)
-                if tk_esc.find(" ") > 0:
-                    tk_esc = '"%s"' % tk_esc
+                # 注意：tokenMerge 会把单字序列合并成带空格的词项（如"护 理 守 则"），
+                # 若加引号则变成精确短语，语料字序不完全一致时 BM25 直接 0 命中（如"护理守则"）。
+                # 保持词项组（OR 语义），由 minimum_should_match 兜底部分匹配。
                 if tk_syns:
                     tk_esc = f"({tk_esc} OR (%s)^0.2)" % " ".join(tk_syns)
                 if sm:

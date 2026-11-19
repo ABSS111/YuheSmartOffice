@@ -427,6 +427,10 @@ class Knowledgebase(BaseModel):
         null=False, default=0,
         verbose_name="页图数量", help_text="视觉索引中的页数"
     )
+    answer_cache_version = models.PositiveBigIntegerField(
+        null=False, default=1,
+        verbose_name="问答缓存版本", help_text="知识库内容、索引或访问权限变化时递增"
+    )
 
     class Meta:
         db_table = "knowledgebase"
@@ -507,6 +511,14 @@ class Document(BaseModel):
     location = models.CharField(
         max_length=255, null=True,
         verbose_name="文件存储路径", help_text="文件存储路径"
+    )
+    content_sha256 = models.CharField(
+        max_length=64, null=True, blank=True, db_index=True,
+        verbose_name="原始文件 SHA-256", help_text="原始文件字节的 SHA-256，用于上传去重"
+    )
+    dedupe_key = models.CharField(
+        max_length=64, null=True, blank=True, unique=True,
+        verbose_name="文档去重键", help_text="租户、知识库和文件 SHA-256 的组合摘要"
     )
     size = models.IntegerField(
         null=False, default=0,

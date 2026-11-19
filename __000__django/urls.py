@@ -11,6 +11,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.views.static import serve as static_serve
 
 from __010__colpali.paths import PAGE_IMAGE_DIR
+from agents.runtime.views import agent_chat
 
 
 def _serve_page_images(request, filename: str):
@@ -21,6 +22,8 @@ urlpatterns = [
     path("", TemplateView.as_view(template_name="index.html"), name="frontend"),
     path("v1/auth/", include("__015__auth.urls")),
     path("v1/kb/", include("__002__kb.urls")),
+    path("v1/agents/", include("agents.urls")),
+    path("v1/internal/agents/<str:agent_id>/chat", agent_chat, name="agent-test-chat"),
     path("v1/document/", include("__003__document.urls")),
     path("v1/chunk/", include("__004__chunker.urls.document")),
     path("v1/custom_chunk/", include("__004__chunker.urls.custom")),

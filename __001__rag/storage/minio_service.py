@@ -7,6 +7,7 @@ from datetime import timedelta
 from typing import BinaryIO
 
 # 3. 本地应用
+from django.conf import settings
 from __001__rag.models import File, File2Document
 from __001__rag.storage.base import BaseObjectStorage
 from __001__rag.storage.factory import StorageFactory, StorageType
@@ -55,8 +56,8 @@ class MinioService:
     def get(self, bucket: str, name: str) -> bytes:
         return self.storage.get(bucket=bucket, name=name)
 
-    def rm(self, bucket: str, name: str) -> None:
-        self.storage.rm(bucket=bucket, name=name)
+    def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:
+        self.storage.rm(bucket=bucket, name=name, strict=strict)
 
     def obj_exist(self, bucket: str, name: str) -> bool:
         return self.storage.obj_exist(bucket=bucket, name=name)
@@ -76,7 +77,8 @@ class MinioService:
             raise LookupError(f"File record not found: file_id={f2d.file_id}") from exc
 
         bucket = self.normalize_bucket(file_obj.parent_id)
-        object_name = file_obj.location or doc_id
+        # 新文档总会写入唯一 location；旧记录缺少 location 时仍按旧文件名读取。
+        object_name = file_obj.location or file_obj.name or doc_id
         return bucket, object_name
 
 minio_service = MinioService()

@@ -62,6 +62,8 @@
   input:focus,select:focus,textarea:focus { outline:2px solid #bfdbfe; border-color:#93c5fd; }
   input[type=text],select { min-width:180px; }
   input[type=number] { width:110px; }
+  .quota-field { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .quota-field input { width:132px; }
   textarea { width:100%; min-height:60px; resize:vertical; }
   button { padding:8px 16px; border:none; border-radius:10px; font-size:13px; cursor:pointer; background:var(--primary); color:#fff; }
   button:hover { background:var(--primary-600); }
@@ -79,7 +81,10 @@
   .badge.warn { background:#fef9c3; color:#a16207; }
   .badge.err { background:#fee2e2; color:var(--err); }
   .badge.run { background:#dbeafe; color:var(--primary); }
+  .badge.cache-hit { background:#dcfce7; color:#166534; margin-left:8px; }
+  .badge.cache-miss { background:#e2e8f0; color:#475569; margin-left:8px; }
   .msg { padding:10px 14px; border-radius:10px; margin:10px 0; font-size:13px; display:none; }
+  #docMsg { white-space:pre-wrap; }
   .msg.ok { display:block; background:#dcfce7; color:var(--ok); }
   .msg.err { display:block; background:#fee2e2; color:var(--err); }
   #chatBox { height:420px; overflow-y:auto; border:1px solid var(--border); border-radius:16px; padding:16px; background:#fff; margin-bottom:10px; }
@@ -90,6 +95,7 @@
   .msg-item.user .text { background:var(--primary); color:#fff; }
   .msg-item.ai { align-items:flex-start; }
   .msg-item.ai .text { background:#f1f5f9; border:1px solid var(--border); }
+  .msg-item.ai .text:empty { display:none; }
   .msg-item.ai .text p { margin:4px 0; }
   .ref { font-size:11px; color:var(--muted); margin-top:4px; }
   .chat-input { display:flex; gap:8px; }
@@ -144,6 +150,19 @@
   .chunk-item .chunk-content { font-size:13px; line-height:1.7; white-space:pre-wrap; word-break:break-all; }
   .chunk-item .chunk-kw { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
   .chunk-item .chunk-kw span { font-size:11px; padding:2px 8px; border-radius:10px; background:#dbeafe; color:var(--primary); }
+  .hl-key { background:#fef08a; color:#92400e; border-radius:3px; padding:0 2px; font-weight:600; }
+  .chunk-full { margin-top:8px; }
+  .chunk-full summary { cursor:pointer; font-size:12px; color:var(--primary); user-select:none; }
+  .chunk-full[open] summary { margin-bottom:2px; }
+  .chunk-full .chunk-full-body { font-size:12px; line-height:1.7; color:var(--muted); white-space:pre-wrap; word-break:break-all; max-height:280px; overflow:auto; padding-top:6px; border-top:1px dashed var(--border); }
+  .agg-strip { margin-top:10px; display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px dashed var(--border); }
+  .agg-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .agg-label { font-size:11px; color:var(--muted); margin-right:2px; white-space:nowrap; }
+  .agg-chip { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef2ff; color:#3730a3; }
+  .agg-chip b { font-weight:600; }
+  .agg-chip i { font-style:normal; font-weight:700; background:#c7d2fe; color:#312e81; border-radius:999px; padding:0 6px; }
+  .modal-head .chunk-search { display:flex; gap:8px; align-items:center; flex:1; min-width:0; margin:0 16px; }
+  .modal-head .chunk-search input { flex:1; min-width:0; }
   .modal-foot { padding:12px 18px; border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; justify-content:flex-end; }
   .modal-foot .page-info { font-size:13px; color:var(--muted); margin-right:auto; }
   .nav-filter { width:100%; margin:0 0 10px; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06); color:#e2e8f0; min-width:0; }
@@ -187,6 +206,85 @@
   .more-menu .more-list button { width:100%; text-align:left; }
 </style>
 </style>
+<style id="agent-catalog-theme">
+/* 智能体目录和编辑弹窗共用工作台的卡片、表格和按钮样式。 */
+.catalog-page .catalog-note {display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 13px;border:1px solid #dbe6fb;border-radius:9px;background:var(--primary-50);color:#38527a;font-size:12px}
+.catalog-note strong {color:#224783}
+.catalog-card {overflow:visible}
+.catalog-head,.catalog-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.catalog-pagination {justify-content:flex-end;margin-top:10px}
+.catalog-head {justify-content:space-between;margin-bottom:15px}
+.catalog-head h3 {margin:0;font-size:17px}
+.catalog-count {margin-left:7px;font-size:12px;color:var(--muted);font-weight:500}
+.catalog-filters {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.catalog-filters input {width:min(285px,100%);min-width:0}
+.catalog-filters select {min-width:0}
+.catalog-table {overflow:auto;border:1px solid var(--border);border-radius:9px}
+.catalog-table table {min-width:640px}
+.catalog-table tbody tr:last-child td {border-bottom:0}
+.catalog-table .catalog-name {display:block;font-weight:700;overflow-wrap:anywhere}
+.catalog-summary {max-width:320px;overflow-wrap:anywhere}
+.catalog-code {font:12px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.catalog-empty {display:grid;justify-items:center;gap:7px;padding:48px 16px;text-align:center;border:1px dashed var(--border);border-radius:9px;background:#fbfcff}
+.catalog-empty strong {font-size:14px}
+.catalog-empty .hint {margin:0 0 4px}
+.catalog-dialog {border:1px solid var(--border);border-radius:13px;width:min(670px,calc(100vw - 28px));margin:auto;max-width:none;max-height:calc(100dvh - 32px);padding:0;box-shadow:0 24px 60px #172b5444;color:var(--text)}
+.catalog-dialog::backdrop {background:#13284466}
+.catalog-dialog-inner {display:flex;flex-direction:column;max-height:calc(100dvh - 34px)}
+.catalog-dialog .modal-head {flex:none;background:#fff}
+.catalog-dialog .modal-foot {flex:none;background:#fff}
+.catalog-dialog .modal-body {min-height:0;overscroll-behavior:contain}
+.catalog-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.catalog-field {display:grid;align-content:start;gap:5px;font-size:13px;font-weight:650;min-width:0}
+.catalog-field input,.catalog-field textarea,.catalog-field select {width:100%;min-width:0;font-weight:400}
+.catalog-field textarea {line-height:1.55}
+.catalog-field .hint {margin:0;font-weight:400}
+.catalog-dialog .catalog-editor-lead {margin:0 0 14px}
+.catalog-field-wide {grid-column:1 / -1}
+.catalog-bindings {min-width:0;border:1px solid var(--border);border-radius:9px;padding:0 10px 8px}
+.catalog-bindings legend {font-size:13px;font-weight:650;padding-inline:4px}
+.catalog-binding-list {display:grid;gap:4px;max-height:155px;overflow-y:auto}
+.catalog-binding {display:flex;align-items:flex-start;gap:8px;padding:5px 4px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.catalog-binding input {margin-top:3px;accent-color:var(--primary);flex:none}
+.catalog-binding .badge {margin-left:5px}
+.catalog-dialog [hidden],.catalog-page [hidden] {display:none!important}
+.catalog-form-error {font-size:13px;color:var(--err);margin-top:12px}
+.catalog-preview {display:grid;gap:12px}
+.catalog-preview dl {display:grid;grid-template-columns:108px minmax(0,1fr);gap:7px 10px;font-size:13px}
+.catalog-preview dt {color:var(--muted)}
+.catalog-preview dd,.catalog-preview pre {overflow-wrap:anywhere;white-space:pre-wrap}
+.catalog-preview pre {padding:10px 12px;background:#f7f9fd;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
+.skill-source {display:grid;gap:6px;margin-bottom:16px}
+.skill-source h4 {font-size:13px}
+.skill-source-panel {display:grid;justify-items:center;gap:7px;padding:19px 14px;text-align:center;background:#f8fafd;border:1px dashed #b8cae4;border-radius:10px}
+.skill-source-panel .hint {margin:0}
+.skill-source-panel .catalog-actions {justify-content:center;margin-top:3px}
+.skill-source-status {max-width:100%;overflow-wrap:anywhere;font-size:12px;color:var(--ok)}
+.skill-source-status[data-state=reading] {color:var(--muted)}
+.agent-test-toolbar {display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.agent-test-selector {width:min(420px,100%);min-width:0}
+.agent-test-toolbar button,.agent-test-form button {flex:none}
+.agent-test-meta {font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:8px}
+.agent-test-log {margin:14px 0 12px;min-height:270px;height:min(52dvh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:11px;background:#fbfcff;padding:15px}
+.agent-test-log:has(.agent-test-empty) {display:grid;place-items:center}
+.agent-test-empty {display:grid;justify-items:center;gap:6px;padding:12px;text-align:center}
+.agent-test-empty strong {font-size:14px}
+.agent-test-empty p {margin:0}
+.agent-test-log .msg-item .text {white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-test-error {margin-top:5px;font-size:12px;color:var(--err);overflow-wrap:anywhere}
+.agent-test-form {display:flex;align-items:flex-end;gap:8px}
+.agent-test-form textarea {min-width:0;line-height:1.5}
+.agent-test-card button:disabled {cursor:default;opacity:.55}
+@media(max-width:570px) {
+  .catalog-fields {grid-template-columns:minmax(0,1fr)}
+  .catalog-empty {padding:32px 12px}
+  .catalog-filters input {flex:1 0 100%}
+  .catalog-dialog .modal-head,.catalog-dialog .modal-body,.catalog-dialog .modal-foot {padding:12px}
+  .catalog-preview dl {grid-template-columns:76px minmax(0,1fr)}
+  .agent-test-log {padding:10px;height:43dvh}
+  .agent-test-log .msg-item .text {max-width:92%}
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -211,6 +309,11 @@
     <button type="button" data-tab="kb" onclick="switchTab('kb')"><span class="nav-ico">☰</span>知识库</button>
     <button type="button" data-tab="doc" onclick="switchTab('doc')"><span class="nav-ico">▦</span>文档管理</button>
     <button type="button" data-tab="assistantAdmin" onclick="switchTab('assistantAdmin')"><span class="nav-ico">◈</span>助手管理</button>
+    <div class="nav-group">智能体</div>
+    <button type="button" data-tab="agentStudio" onclick="switchTab('agentStudio')"><span class="nav-ico" aria-hidden="true">◇</span>智能体管理</button>
+    <button type="button" data-tab="agentTest" onclick="switchTab('agentTest')"><span class="nav-ico" aria-hidden="true">›</span>智能体测试</button>
+    <button type="button" data-tab="toolCatalog" onclick="switchTab('toolCatalog')"><span class="nav-ico" aria-hidden="true">⌘</span>工具管理</button>
+    <button type="button" data-tab="skillCatalog" onclick="switchTab('skillCatalog')"><span class="nav-ico" aria-hidden="true">▤</span>Skill 管理</button>
     <div class="nav-group">检索问答</div>
     <button type="button" data-tab="chat" onclick="switchTab('chat')"><span class="nav-ico">›</span>问答对话</button>
     <button type="button" data-tab="feedback" onclick="switchTab('feedback')"><span class="nav-ico">★</span>反馈评价</button>
@@ -413,10 +516,10 @@
         <select id="kbParser">
           <option value="naive">naive 解析</option>
           <option value="mineru">mineru 解析</option>
+          <option value="use_ocrflux">OCRFlux PDF 解析</option>
         </select>
-        <select id="kbChunker">
-          <option value="naive">naive 切分</option>
-          <option value="qa">qa 切分</option>
+        <select id="kbChunker" aria-label="切分器">
+          <option value="">正在加载切分器…</option>
         </select>
         <button onclick="saveKb()">保存</button>
         <button class="secondary" onclick="resetKbForm()">清空</button>
@@ -568,6 +671,29 @@
     </div>
   </div>
 
+  <!-- 智能体目录使用同一套列表和编辑组件，数据保存在本地浏览器。 -->
+  <section id="tab-agentStudio" class="tab catalog-page" aria-label="智能体管理"></section>
+  <section id="tab-agentTest" class="tab catalog-page" aria-label="智能体测试">
+    <div class="card agent-test-card">
+      <div class="agent-test-toolbar">
+        <label class="catalog-field agent-test-selector" for="agentTestSelect">
+          <span>测试智能体</span>
+          <select id="agentTestSelect"></select>
+        </label>
+        <button type="button" class="secondary" id="agentTestReset">新会话</button>
+      </div>
+      <p class="agent-test-meta" id="agentTestMeta" hidden></p>
+      <div class="agent-test-log" id="agentTestLog" role="log" aria-label="测试会话消息" tabindex="0"></div>
+      <form id="agentTestForm" class="agent-test-form">
+        <textarea id="agentTestInput" rows="2" placeholder="输入消息" aria-label="测试消息"></textarea>
+        <button type="submit" id="agentTestSend">发送</button>
+      </form>
+      <p class="hint" id="agentTestHint">Enter 发送，Shift + Enter 换行。测试会话保留在当前页面。</p>
+    </div>
+  </section>
+  <section id="tab-toolCatalog" class="tab catalog-page" aria-label="工具管理"></section>
+  <section id="tab-skillCatalog" class="tab catalog-page" aria-label="Skill 管理"></section>
+
   <div id="tab-assistantAdmin" class="tab">
     <div class="card">
       <h3>助手配置</h3>
@@ -664,6 +790,7 @@
       <div class="panel">
         <h4>文本召回</h4>
         <div id="debugChunks" class="check-list"><span class="hint">等待调试</span></div>
+        <div id="debugAggs"></div>
       </div>
       <div class="panel">
         <h4>视觉召回</h4>
@@ -797,11 +924,11 @@
     <div class="card">
       <h3>租户配额</h3>
       <div class="row">
-        <input type="number" id="quotaStorage" min="0" title="存储MB" placeholder="存储MB">
-        <input type="number" id="quotaDocuments" min="0" title="文档数量" placeholder="文档数">
-        <input type="number" id="quotaTokens" min="0" title="Token" placeholder="Token">
-        <input type="number" id="quotaVisionPages" min="0" title="视觉页" placeholder="视觉页">
-        <input type="number" id="quotaModelCalls" min="0" title="模型调用" placeholder="模型调用">
+        <label class="quota-field">文档+页图总存储(MB)<input type="number" id="quotaStorage" min="0" placeholder="0"></label>
+        <label class="quota-field">可上传文档数量<input type="number" id="quotaDocuments" min="0" placeholder="0"></label>
+        <label class="quota-field">模型调用总 Token(成本上限)<input type="number" id="quotaTokens" min="0" placeholder="0"></label>
+        <label class="quota-field">可索引页图数量<input type="number" id="quotaVisionPages" min="0" placeholder="0"></label>
+        <label class="quota-field">模型调用次数上限<input type="number" id="quotaModelCalls" min="0" placeholder="0"></label>
         <button onclick="saveQuota()">保存配额</button>
         <button class="secondary" onclick="loadQuotaCost()">刷新</button>
       </div>
@@ -903,6 +1030,11 @@
     <div class="modal">
       <div class="modal-head">
         <h3>切片列表 <span id="chunkDocName" style="font-weight:400;color:var(--muted);font-size:13px"></span></h3>
+        <div class="chunk-search">
+          <input type="text" id="chunkKeyword" placeholder="在本文档切片中搜索关键词（回车执行）" onkeydown="if(event.key==='Enter'){chunkSearch(0);}">
+          <button class="small" onclick="chunkSearch(0)">搜索</button>
+          <button class="secondary small" onclick="chunkSearch(1)">清除</button>
+        </div>
         <button class="secondary small" onclick="closeChunkMask()">关闭</button>
       </div>
       <div class="modal-body" id="chunkBody">
@@ -940,6 +1072,22 @@
 </div>
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
+<dialog id="catalogDialog" class="catalog-dialog" aria-labelledby="catalogDialogTitle">
+  <form id="catalogForm" class="catalog-dialog-inner">
+    <div class="modal-head">
+      <h3 id="catalogDialogTitle"></h3>
+      <button type="button" class="secondary small" data-catalog-close aria-label="关闭弹窗">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div id="catalogDialogBody"></div>
+      <p id="catalogFormError" class="catalog-form-error" role="alert" hidden></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="catalogCancel" class="secondary" data-catalog-close>取消</button>
+      <button type="submit" id="catalogSave">保存</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 const API = "http://127.0.0.1:9380";
@@ -948,6 +1096,8 @@ const state = { tenantId: "default", authToken: localStorage.getItem("yfAuthToke
 const TAB_TITLES = {
   home: "首页概览", tenant: "租户管理", user: "用户权限", model: "模型管理", kb: "知识库",
   doc: "文档管理", assistantAdmin: "助手管理", chat: "问答对话", feedback: "反馈评价",
+  agentStudio: "智能体管理", toolCatalog: "工具管理", skillCatalog: "Skill 管理",
+  agentTest: "智能体测试",
   task: "任务中心", strategy: "检索策略", debug: "检索调试", compare: "多模式对比",
   eval: "评测数据集", usage: "用量统计", quotaCost: "配额成本", quality: "质量看板",
   health: "健康监控", safety: "内容安全", audit: "审计安全", exp: "实验检查", placeholder: "快捷入口",
@@ -960,6 +1110,10 @@ const TAB_SUBTITLES = {
   kb: "文本、视觉与混合知识库增删改查",
   doc: "上传解析文档，查看切片、页图与任务",
   assistantAdmin: "助手绑定知识库、检索策略与模型",
+  agentStudio: "创建智能体，配置模型、知识库、工具和 Skill",
+  agentTest: "选择已创建的智能体并发起测试会话",
+  toolCatalog: "查看工具并管理启用状态",
+  skillCatalog: "导入 Skill 并管理版本和启用状态",
   chat: "按知识库发起问答并查看引用溯源",
   feedback: "有用/无用评价与质量回看",
   task: "解析、切分与索引任务进度",
@@ -986,6 +1140,7 @@ function setActiveTab(name) {
   if (title) title.textContent = TAB_TITLES[name] || name;
   const subtitle = document.getElementById("pageSubtitle");
   if (subtitle) subtitle.textContent = TAB_SUBTITLES[name] || "";
+  window.mvpCatalog?.activate(name);
 }
 
 function switchTab(name) {
@@ -993,7 +1148,7 @@ function switchTab(name) {
   setActiveTab(name);
   if (name === "tenant") loadTenants();
   if (name === "user") loadUserRoles();
-  if (name === "kb") { loadKbs(); loadKbModelOptions(); }
+  if (name === "kb") { loadKbs(); loadKbModelOptions(); loadKbChunkerOptions(); }
   if (name === "model") { loadModels(); loadFactories(); loadKbModelOptions(); }
   if (name === "doc") { loadKbSelect(); }
   if (name === "assistantAdmin") loadAssistantAdmin();
@@ -1014,11 +1169,11 @@ function switchTab(name) {
   if (name === "exp") { loadExperimentKbSelect(); }
 }
 
-async function api(path, opts = {}) {
+async function api(path, opts = {}, base = API) {
   const isForm = opts.body instanceof FormData;
   const isGet = !opts.method || opts.method === "GET";
   const userId = document.getElementById("chatUserId")?.value.trim() || "admin";
-  const res = await fetch(API + path, {
+  const res = await fetch(base + path, {
     headers: {
       ...((isForm || isGet) ? {} : { "Content-Type": "application/json" }),
       ...(state.authToken ? { "Authorization": "Bearer " + state.authToken } : {}),
@@ -1032,10 +1187,10 @@ async function api(path, opts = {}) {
   catch { return { status: res.status, body: text }; }
 }
 
-function showMsg(el, text, ok = true) {
+function showMsg(el, text, ok = true, timeoutMs = 6000) {
   el.className = "msg " + (ok ? "ok" : "err");
   el.textContent = text;
-  setTimeout(() => { el.className = "msg"; }, 6000);
+  if (timeoutMs > 0) setTimeout(() => { el.className = "msg"; }, timeoutMs);
 }
 
 function toast(text, ok = true) {
@@ -1166,6 +1321,7 @@ async function loadTenants() {
 
 function onTenantChange() {
   state.tenantId = currentTenant();
+  window.mvpCatalog?.refresh();
   const roleTenant = document.getElementById("roleTenantId");
   if (roleTenant) roleTenant.value = state.tenantId;
   loadHome(); loadTenants(); loadUserRoles(); loadModels(); loadFactories(); loadKbModelOptions(); loadKbs(); loadKbSelect(); loadChatKbSelect(); loadDebugKbSelect(); loadCompareKbSelect(); loadEvalKbSelect(); loadConversations(); loadFeedbacks(); loadTasks(); loadUsage(); loadQuotaCost(); loadQuality(); loadHealth(); loadAudit(); loadAssistantAdmin();
@@ -1275,6 +1431,37 @@ async function removeUserRole(id) {
 }
 
 /* ================= 知识库 ================= */
+function selectKbChunker(method) {
+  const select = document.getElementById("kbChunker");
+  select.querySelector("option[data-saved-method]")?.remove();
+  if (method && !Array.from(select.options).some(option => option.value === method)) {
+    const option = new Option(`${method}（当前配置，未列为启用）`, method);
+    option.dataset.savedMethod = "true";
+    select.add(option);
+  }
+  select.value = method;
+}
+
+async function loadKbChunkerOptions() {
+  const select = document.getElementById("kbChunker");
+  try {
+    const { body } = await api("/v1/chunk/methods?method_type=chunker&detail=1");
+    if (body?.code !== 0 || !Array.isArray(body.data)) throw new Error("切分器列表加载失败");
+    const selected = select.value;
+    const editing = Boolean(document.getElementById("kbEditId").value);
+    const options = body.data.map(item => new Option(item.display_name || item.method, item.method));
+    select.replaceChildren(...options);
+    if (editing && selected) {
+      selectKbChunker(selected);
+    } else if (options.some(option => option.value === (selected || "naive"))) {
+      select.value = selected || "naive";
+    }
+    if (!select.options.length) select.add(new Option("暂无启用的切分器", ""));
+  } catch {
+    if (!select.value) select.replaceChildren(new Option("切分器加载失败", ""));
+  }
+}
+
 async function loadKbs() {
   const r = await api("/v1/kb/list", { method: "POST", body: JSON.stringify(tenantBody({ page: 1, page_size: 100 })) });
   const tbody = document.querySelector("#kbTable tbody");
@@ -1308,20 +1495,22 @@ async function saveKb() {
   const editId = document.getElementById("kbEditId").value.trim();
   const name = document.getElementById("kbName").value.trim();
   if (!name) { showMsg(document.getElementById("kbMsg"), "请输入知识库名称", false); return; }
+  const chunkerId = document.getElementById("kbChunker").value;
+  if (!chunkerId) { showMsg(document.getElementById("kbMsg"), "请选择切分器", false); return; }
   const body = {
     tenant_id: currentTenant(),
     name,
     description: document.getElementById("kbDesc").value.trim(),
     embd_id: document.getElementById("kbEmbd").value,
     parser_id: document.getElementById("kbParser").value,
-    chunker_id: document.getElementById("kbChunker").value,
+    chunker_id: chunkerId,
     rag_mode: document.getElementById("kbMode").value,
     vlm_id: document.getElementById("kbVlm").value.trim() || "qwen-vl-plus",
     page_top_n: Number(document.getElementById("kbPageTopN").value || 3),
     permission: "me",
-    chunker_config: { chunk_token_num: 512 },
   };
   if (editId) body.kb_id = editId;
+  else body.chunker_config = { chunk_token_num: 512 };
   const r = await api(editId ? "/v1/kb/update" : "/v1/kb/create", { method: "POST", body: JSON.stringify(body) });
   if (r.body && r.body.code === 0) {
     showMsg(document.getElementById("kbMsg"), editId ? "知识库保存成功" : "知识库创建成功");
@@ -1347,7 +1536,7 @@ async function editKb(id) {
   document.getElementById("kbVlm").value = k.vlm_id || "qwen-vl-plus";
   document.getElementById("kbPageTopN").value = k.page_top_n || 3;
   document.getElementById("kbParser").value = k.parser_id || "naive";
-  document.getElementById("kbChunker").value = k.chunker_id || "naive";
+  selectKbChunker(k.chunker_id || "naive");
   showMsg(document.getElementById("kbMsg"), "已加载知识库配置，可修改后保存");
 }
 
@@ -1359,7 +1548,10 @@ function resetKbForm() {
   document.getElementById("kbVlm").value = "qwen-vl-plus";
   document.getElementById("kbPageTopN").value = 3;
   document.getElementById("kbParser").value = "naive";
-  document.getElementById("kbChunker").value = "naive";
+  const chunkers = document.getElementById("kbChunker");
+  chunkers.querySelector("option[data-saved-method]")?.remove();
+  if (Array.from(chunkers.options).some(option => option.value === "naive")) chunkers.value = "naive";
+  else chunkers.selectedIndex = 0;
 }
 
 async function openKbAcl(kbId, kbName) {
@@ -1726,10 +1918,22 @@ async function uploadDocs() {
   for (const f of files) fd.append("file", f);
   const r = await api("/v1/document/upload", { method: "POST", body: fd });
   if (r.body && r.body.code === 0) {
-    showMsg(document.getElementById("docMsg"), `上传成功 ${r.body.data.length} 个文件`);
+    const results = Array.isArray(r.body.data) ? r.body.data : [];
+    const duplicates = results.filter(item => item.duplicate);
+    const addedCount = results.length - duplicates.length;
+    const failedCount = Math.max(0, files.length - results.length);
+    const lines = [`新增 ${addedCount} 个，重复跳过 ${duplicates.length} 个${failedCount ? `，失败 ${failedCount} 个` : ""}。`];
+    if (duplicates.length) {
+      lines.push("重复项（已返回已有文档）：");
+      duplicates.forEach(item => {
+        const status = `${runText(item.run)} / ${item.status === "1" ? "启用" : "未启用"}`;
+        lines.push(`• ${item.uploaded_name || item.name} → 《${item.name || "未命名"}》（${status}，ID ${item.id}）`);
+      });
+    }
+    showMsg(document.getElementById("docMsg"), lines.join("\n"), true, 0);
     refreshDocs();
   } else {
-    showMsg(document.getElementById("docMsg"), "上传失败: " + JSON.stringify(r.body), false);
+    showMsg(document.getElementById("docMsg"), "上传失败: " + JSON.stringify(r.body), false, 0);
   }
 }
 
@@ -1909,19 +2113,36 @@ function downloadDoc(id, name) {
 }
 
 /* ================= 切片查看（真功能） ================= */
-let chunkState = { docId: "", page: 1, size: 20, total: 0, pages: 1 };
+let chunkState = { docId: "", page: 1, size: 20, total: 0, pages: 1, keyword: "" };
 
 function viewChunks(id) {
-  chunkState = { docId: id, page: 1, size: 20, total: 0, pages: 1 };
+  chunkState = { docId: id, page: 1, size: 20, total: 0, pages: 1, keyword: "" };
+  const kwInput = document.getElementById("chunkKeyword");
+  if (kwInput) kwInput.value = "";
   document.getElementById("chunkMask").classList.add("show");
+  loadChunks();
+}
+
+/* 切片内关键词检索：clear=1 清除关键词并恢复全量列表 */
+function chunkSearch(clear) {
+  const input = document.getElementById("chunkKeyword");
+  chunkState.keyword = clear ? "" : (input ? input.value.trim() : "");
+  chunkState.page = 1;
   loadChunks();
 }
 
 async function loadChunks() {
   const bodyEl = document.getElementById("chunkBody");
   bodyEl.innerHTML = '<div class="loading">加载中...</div>';
-  // 后端 chunk/list：POST { doc_id, page, size } → { code, data: { total, chunks, doc } }
-  const r = await api("/v1/chunk/list", { method: "POST", body: JSON.stringify({ doc_id: chunkState.docId, page: chunkState.page, size: chunkState.size }) });
+  // 后端 chunk/list：POST { doc_id, page, size, keywords } → { code, data: { total, chunks, doc } }
+  // 传 keywords 时后端走 ES highlight：content_with_weight 为命中片段（<em> 标记），
+  // content_full 为原文，供「展开原文」使用。
+  const r = await api("/v1/chunk/list", { method: "POST", body: JSON.stringify({
+    doc_id: chunkState.docId,
+    page: chunkState.page,
+    size: chunkState.size,
+    keywords: chunkState.keyword || "",
+  }) });
   if (!(r.body && r.body.code === 0)) {
     bodyEl.innerHTML = '<div style="color:var(--err)">加载失败: ' + esc(JSON.stringify(r.body)) + '</div>';
     return;
@@ -1932,26 +2153,35 @@ async function loadChunks() {
   if (data.doc && data.doc.name) document.getElementById("chunkDocName").textContent = "《" + data.doc.name + "》";
 
   const chunks = data.chunks || [];
+  const filtering = !!chunkState.keyword;
   if (!chunks.length) {
-    bodyEl.innerHTML = '<div class="hint">该文档暂无切片</div>';
+    bodyEl.innerHTML = filtering
+      ? `<div class="hint">没有匹配「${esc(chunkState.keyword)}」的切片</div>`
+      : '<div class="hint">该文档暂无切片</div>';
   } else {
     bodyEl.innerHTML = chunks.map(c => {
       const cid = esc(c.chunk_id || c.id || "");
-      const content = esc(c.content_with_weight || c.content || "");
+      const content = escHighlight(c.content_with_weight || c.content || "");
+      const full = c.content_full
+        ? `<details class="chunk-full"><summary>展开原文</summary><div class="chunk-full-body">${esc(c.content_full)}</div></details>`
+        : "";
       const kw = [].concat(c.important_kwd || [], c.question_kwd || [], c.tag_kwd || [])
         .filter(Boolean).map(k => `<span>${esc(k)}</span>`).join("");
       const avail = c.available_int === 0
         ? '<span class="badge warn">停用</span>'
         : '<span class="badge ok">启用</span>';
+      const hit = c.highlighted ? '<span class="badge run">命中</span>' : '';
       return `<div class="chunk-item">
-        <div class="chunk-meta">${avail}<span>${cid}</span></div>
+        <div class="chunk-meta">${avail}${hit}<span>${cid}</span></div>
         <div class="chunk-content">${content}</div>
+        ${full}
         ${kw ? `<div class="chunk-kw">${kw}</div>` : ""}
       </div>`;
     }).join("");
   }
   document.getElementById("chunkPageInfo").textContent =
-    `第 ${chunkState.page} / ${chunkState.pages} 页 · 共 ${chunkState.total} 条`;
+    `第 ${chunkState.page} / ${chunkState.pages} 页 · 共 ${chunkState.total} 条`
+    + (filtering ? ` · 关键词「${esc(chunkState.keyword)}」` : '');
 }
 
 function chunkPage(delta) {
@@ -2078,7 +2308,9 @@ async function openConversation(id) {
   (conv.message || []).forEach(msg => {
     const el = appendMsg(msg.role === "assistant" ? "ai" : "user", msg.role === "assistant" ? renderAnswer(msg.content || "") : esc(msg.content || ""));
     if (msg.role === "assistant") {
-      renderReferences(el, refs[aiIndex] || {});
+      const messageReference = refs[aiIndex] || {};
+      renderReferences(el, messageReference);
+      if (typeof messageReference.cache_hit === "boolean") setAnswerCacheBadge(el, messageReference.cache_hit);
       addFeedbackActions(el, conv.id, msg.id || "");
       aiIndex += 1;
     }
@@ -2159,6 +2391,14 @@ async function sendChat() {
 
   appendMsg("user", esc(q));
   const aiEl = appendMsg("ai", '<span class="loading">思考中...</span>');
+  const answerEl = aiEl.querySelector(".text");
+  const progressEl = document.createElement("div");
+  progressEl.className = "hint";
+  progressEl.setAttribute("role", "status");
+  answerEl.before(progressEl);
+  let answer = "";
+  let incomplete = false;
+  let receivedFinalAnswer = false;
 
   const body = {
     tenant_id: currentTenant(),
@@ -2177,7 +2417,8 @@ async function sendChat() {
     });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let acc = "", answer = "";
+    let acc = "";
+    let cacheHit = null;
     let messageId = "";
     let latestReference = {};
     while (true) {
@@ -2191,14 +2432,27 @@ async function sendChat() {
         if (!line.startsWith("data:")) continue;
         try {
           const d = JSON.parse(line.slice(5).trim());
+          if (d.data?.is_step_prompt) {
+            progressEl.innerHTML = d.data.answer;
+            if (!answer) answerEl.innerHTML = "";
+            continue;
+          }
+          if (d.data?.incomplete) {
+            incomplete = true;
+            progressEl.textContent = d.message || "回答未完成";
+          } else if (d.data?.answer) {
+            progressEl.textContent = "";
+            receivedFinalAnswer ||= d.data.reference !== undefined || d.code !== 0;
+          }
+          if (d.data && typeof d.data.cache_hit === "boolean") cacheHit = d.data.cache_hit;
           if (d.data && d.data.id) messageId = d.data.id;
           if (d.data && d.data.reference) latestReference = d.data.reference;
           if (d.data && d.data.answer) {
             answer = d.data.answer;
-            aiEl.querySelector(".text").innerHTML = renderAnswer(answer);
+            answerEl.innerHTML = renderAnswer(answer);
           }
           const imgs = (d.data && d.data.images) || [];
-          if (imgs.length) {
+          if (imgs.length && !d.data.reference?.pages?.length) {
             latestReference = { ...(latestReference || {}), pages: imgs.map(u => ({ url: u })) };
           } else if (d.data && d.data.reference && d.data.reference.pages) {
             latestReference = d.data.reference;
@@ -2206,12 +2460,18 @@ async function sendChat() {
         } catch (e) { /* 忽略非 JSON 行 */ }
       }
     }
+    if (answer && !receivedFinalAnswer && !incomplete) {
+      incomplete = true;
+      progressEl.textContent = "回答未完成";
+    }
     renderReferences(aiEl, latestReference);
-    if (answer) addFeedbackActions(aiEl, conv, messageId);
-    if (!answer) aiEl.querySelector(".text").innerHTML = '<span style="color:var(--err)">无响应</span>';
+    if (typeof cacheHit === "boolean") setAnswerCacheBadge(aiEl, cacheHit);
+    if (answer && !incomplete) addFeedbackActions(aiEl, conv, messageId);
+    if (!answer) answerEl.innerHTML = '<span style="color:var(--err)">无响应</span>';
     loadConversations();
   } catch (e) {
-    aiEl.querySelector(".text").innerHTML = '<span style="color:var(--err)">请求失败: ' + esc(e.message) + "</span>";
+    progressEl.textContent = answer ? "回答未完成" : "";
+    if (!answer) answerEl.innerHTML = '<span style="color:var(--err)">请求失败: ' + esc(e.message) + "</span>";
   } finally {
     const sendBtn = document.getElementById("chatSendBtn");
     if (sendBtn) sendBtn.disabled = false;
@@ -2241,10 +2501,15 @@ function renderReferences(aiEl, reference) {
   const textRefs = chunks.slice(0, 5).map((c, i) => {
     const name = c.document_name || c.doc_name || c.docnm_kwd || c.document_id || `文本依据 ${i + 1}`;
     const score = c.similarity || c.vector_similarity || c.term_similarity || c._score || "";
-    const content = c.content || c.content_with_weight || c.text || "";
+    const full = c.content || c.content_with_weight || c.text || "";
+    const frag = c.content_highlight || "";
+    const more = frag && full && frag !== full
+      ? `<details class="chunk-full"><summary>展开原文</summary><div class="chunk-full-body">${esc(full)}</div></details>`
+      : "";
     return `<div class="ref-block">
-      <div class="ref-title">${esc(name)} ${score ? "· 相似度 " + esc(fmtScore(score)) : ""}</div>
-      <div class="ref-text">${esc(content)}</div>
+      <div class="ref-title">${esc(name)} ${score ? "· 相似度 " + esc(fmtScore(score)) : ""}${frag ? ' <span class="badge run">命中</span>' : ""}</div>
+      <div class="ref-text">${frag ? escHighlight(frag) : esc(full)}</div>
+      ${more}
     </div>`;
   }).join("");
   const pageRefs = pages.slice(0, 8).map((p, i) => {
@@ -2263,6 +2528,7 @@ function renderReferences(aiEl, reference) {
       ${textRefs ? '<span class="badge ok">文本依据</span>' : ""}
       ${pageRefs ? '<span class="badge run">页图依据</span>' : ""}
     </div>
+    ${aggStripHtml(reference?.doc_aggs, reference?.doc_aggs_es)}
     ${textRefs}
     ${pageRefs}
   `;
@@ -2319,6 +2585,17 @@ function appendMsg(role, html) {
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
   return div;
+}
+
+function setAnswerCacheBadge(aiEl, cacheHit) {
+  const who = aiEl?.querySelector(".who");
+  if (!who) return;
+  const old = who.querySelector(".cache-status-badge");
+  if (old) old.remove();
+  const badge = document.createElement("span");
+  badge.className = `badge cache-status-badge ${cacheHit ? "cache-hit" : "cache-miss"}`;
+  badge.textContent = cacheHit ? "缓存命中" : "未命中缓存";
+  who.appendChild(badge);
 }
 
 function clearChat() {
@@ -2476,13 +2753,20 @@ async function runRetrievalDebug() {
   document.getElementById("debugChunks").innerHTML = chunks.length ? chunks.map((c, i) => {
     const score = c.similarity || c.vector_similarity || c.term_similarity || c._score || "";
     const name = c.document_name || c.doc_name || c.docnm_kwd || c.document_id || `文本块 ${i + 1}`;
-    const content = c.content || c.content_with_weight || c.text || "";
+    const full = c.content || c.content_with_weight || c.text || "";
+    const frag = c.content_highlight || "";
+    const more = frag && full && frag !== full
+      ? `<details class="chunk-full"><summary>展开原文</summary><div class="chunk-full-body">${esc(full)}</div></details>`
+      : "";
     return `<div class="ref-block">
-      <div class="ref-title">${esc(name)} ${score ? "· " + esc(fmtScore(score)) : ""}</div>
-      <div class="ref-text">${esc(content)}</div>
+      <div class="ref-title">${esc(name)} ${score ? "· " + esc(fmtScore(score)) : ""}${frag ? ' <span class="badge run">命中</span>' : ""}</div>
+      <div class="ref-text">${frag ? escHighlight(frag) : esc(full)}</div>
+      ${more}
     </div>`;
   }).join("") : '<span class="hint">没有文本召回结果</span>';
   const pages = data.vision_pages || [];
+  const aggBox = document.getElementById("debugAggs");
+  if (aggBox) aggBox.innerHTML = aggStripHtml(data.doc_aggs, data.doc_aggs_es);
   document.getElementById("debugPages").innerHTML = pages.length ? pages.map((p, i) => {
     const url = pageSrc(p);
     if (!url) return "";
@@ -2585,10 +2869,15 @@ function renderCompareCard(row) {
   const chunkHtml = chunks.length ? chunks.slice(0, 3).map((c, i) => {
     const name = c.document_name || c.doc_name || c.docnm_kwd || c.document_id || `文本块 ${i + 1}`;
     const score = c.similarity || c.vector_similarity || c.term_similarity || c._score || "";
-    const content = c.content || c.content_with_weight || c.text || "";
+    const full = c.content || c.content_with_weight || c.text || "";
+    const frag = c.content_highlight || "";
+    const more = frag && full && frag !== full
+      ? `<details class="chunk-full"><summary>展开原文</summary><div class="chunk-full-body">${esc(full)}</div></details>`
+      : "";
     return `<div class="ref-block">
-      <div class="ref-title">${esc(name)} ${score ? "· " + esc(fmtScore(score)) : ""}</div>
-      <div class="ref-text">${esc(content)}</div>
+      <div class="ref-title">${esc(name)} ${score ? "· " + esc(fmtScore(score)) : ""}${frag ? ' <span class="badge run">命中</span>' : ""}</div>
+      <div class="ref-text">${frag ? escHighlight(frag) : esc(full)}</div>
+      ${more}
     </div>`;
   }).join("") : '<div class="hint">无文本召回</div>';
   const pageHtml = pages.length ? `<div class="page-gallery">${pages.slice(0, 3).map((p, i) => {
@@ -2603,6 +2892,7 @@ function renderCompareCard(row) {
       <div class="check-row"><span>视觉页图</span><span class="badge run">${summary.vision_hit_count || pages.length}</span></div>
       <div class="check-row"><span>引用可用</span><span class="badge ${summary.has_reference ? "ok" : "warn"}">${summary.has_reference ? "是" : "否"}</span></div>
     </div>
+    ${aggStripHtml(row.doc_aggs, row.doc_aggs_es)}
     ${row.error ? `<div class="msg err" style="display:block">${esc(row.error)}</div>` : ""}
     <h3 style="margin-top:14px">文本依据</h3>${chunkHtml}
     <h3 style="margin-top:14px">页图依据</h3>${pageHtml}
@@ -3169,6 +3459,9 @@ function renderExperimentChecks(kb, docs, chat) {
   ];
   if (chat) {
     rows.push(["问答响应", chat.answer ? "已返回回答" : "未收到回答", chat.answer ? "ok" : "err"]);
+    if (typeof chat.cacheHit === "boolean") {
+      rows.push(["回答缓存", chat.cacheHit ? "命中" : "未命中", chat.cacheHit ? "ok" : "warn"]);
+    }
     rows.push(["页图引用", needVision ? (chat.pages.length || chat.images.length ? `返回 ${Math.max(chat.pages.length, chat.images.length)} 张页图` : "未返回页图引用") : "文本模式不要求页图", needVision ? (chat.pages.length || chat.images.length ? "ok" : "warn") : "ok"]);
   }
   document.getElementById("expChecks").innerHTML = rows.map(([name, value, status]) => {
@@ -3185,7 +3478,7 @@ async function askForExperiment(question) {
     user_id: document.getElementById("chatUserId").value.trim() || "admin",
     kb_ids: [document.getElementById("expKb").value],
   };
-  const result = { answer: "", images: [], pages: [], error: "" };
+  const result = { answer: "", images: [], pages: [], cacheHit: null, error: "" };
   try {
     const res = await fetch(API + "/v1/conversation/completion", {
       method: "POST",
@@ -3206,7 +3499,10 @@ async function askForExperiment(question) {
         try {
           const d = JSON.parse(line.slice(5).trim());
           const data = d.data || {};
+          if (data.is_step_prompt) continue;
+          if (data.incomplete) result.error = d.message || "回答未完成";
           if (data.answer) result.answer = data.answer;
+          if (typeof data.cache_hit === "boolean") result.cacheHit = data.cache_hit;
           if (Array.isArray(data.images)) result.images = data.images;
           if (data.reference && Array.isArray(data.reference.pages)) result.pages = data.reference.pages;
         } catch (e) {}
@@ -3225,7 +3521,10 @@ function renderExperimentAnswer(chat) {
     answerEl.innerHTML = `<span style="color:var(--err)">请求失败: ${esc(chat.error)}</span>`;
     return;
   }
-  answerEl.innerHTML = chat.answer || '<span class="hint">未返回回答</span>';
+  const cacheBadge = typeof chat.cacheHit === "boolean"
+    ? `<span class="badge ${chat.cacheHit ? "cache-hit" : "cache-miss"}">${chat.cacheHit ? "缓存命中" : "未命中缓存"}</span>`
+    : "";
+  answerEl.innerHTML = `${cacheBadge}${chat.answer || '<span class="hint">未返回回答</span>'}`;
   const urls = chat.images.length
     ? chat.images.map(u => mediaUrl(u))
     : chat.pages.map(p => pageSrc(p)).filter(Boolean);
@@ -3235,11 +3534,33 @@ function renderExperimentAnswer(chat) {
 /* ================= 工具 ================= */
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function escAttr(s) { return esc(s).replace(/`/g, "&#96;"); }
+/* ES highlight 片段渲染：先整体转义，再把 ES 的 <em>/</em> 还原成高亮样式。
+   转义后正文里字面量 "<em>" 已是 "&lt;em&gt;"，不会被误替换。 */
+function escHighlight(s) {
+  return esc(s).replace(/&lt;em&gt;/g, '<span class="hl-key">').replace(/&lt;\/em&gt;/g, "</span>");
+}
 function fmtSize(n) { if (n == null) return "-"; if (n < 1024) return n + "B"; if (n < 1048576) return (n / 1024).toFixed(1) + "KB"; return (n / 1048576).toFixed(1) + "MB"; }
 function lastLine(s) { return String(s || "").split(/\r?\n/).filter(Boolean).pop() || ""; }
 function modeText(mode) { return ({ text: "普通文本", vision: "视觉多模态", hybrid: "混合" }[mode] || mode || "-"); }
 function runText(run) { return ({ "0": "未解析", "1": "完成", "2": "解析中", "3": "已取消", "-1": "失败" }[run] || run || "-"); }
 function fmtScore(score) { const n = Number(score); return Number.isFinite(n) ? n.toFixed(3) : String(score); }
+/* 命中文档分布：
+   cited —— 引用分布（基于 TopN 实际召回块统计）
+   es    —— ES terms 聚合（覆盖全部匹配文档，不受 TopN 截断影响） */
+function aggStripHtml(cited, es) {
+  const chip = (a) => {
+    const name = a.doc_name || a.docnm_kwd || a.key || a.name || "-";
+    const count = a.count != null ? a.count : (a.doc_count != null ? a.doc_count : 0);
+    return `<span class="agg-chip"><b>${esc(name)}</b><i>${esc(String(count))}</i></span>`;
+  };
+  const row = (label, arr) => {
+    const list = Array.isArray(arr) ? arr : [];
+    if (!list.length) return "";
+    return `<div class="agg-row"><span class="agg-label">${esc(label)}</span>${list.map(chip).join("")}</div>`;
+  };
+  const html = row("ES 聚合命中分布", es) + row("引用分布（TopN）", cited);
+  return html ? `<div class="agg-strip">${html}</div>` : "";
+}
 function modeBadge(mode) {
   const cls = mode === "vision" ? "run" : mode === "hybrid" ? "ok" : "warn";
   return `<span class="badge ${cls}">${esc(modeText(mode))}</span>`;
@@ -3263,11 +3584,1351 @@ loadHome();
 loadModels();
 loadFactories();
 loadKbModelOptions();
+loadKbChunkerOptions();
 loadKbs();
 loadKbSelect();
 loadAssistants();
 loadChatModels();
 loadExperimentKbSelect();
+</script>
+<script id="agent-catalog">
+(() => {
+  const pages = [
+    { tab: "agentStudio", key: "agents", idField: "agent_id", idType: "string", label: "智能体",
+      create: "创建智能体", disabledLabel: "禁用", local: false,
+      columns: ["Agent ID", "名称", "绑定工具", "关联知识库", "绑定 Skill", "管理"],
+      empty: "当前租户暂无智能体。" },
+    { tab: "toolCatalog", key: "tools", idField: "tool_id", label: "工具", create: "登记 MCP 工具", disabledLabel: "禁用",
+      columns: ["工具 ID", "工具名称", "工具状态", "tool_type", "操作"],
+      empty: "当前浏览器没有工具记录。" },
+    { tab: "skillCatalog", key: "skills", idField: "skill_id", label: "Skill", create: "创建 Skill", disabledLabel: "禁用",
+      columns: ["Skill ID", "Skill 名称", "适用场景", "版本", "状态", "操作"],
+      empty: "点击创建 Skill，导入本地文件。" },
+  ];
+  const agentApi = location.protocol === "file:" ? API : location.origin;
+  const storagePrefix = "vision-rag.agent-catalog.v1:";
+  const skillPackageDatabase = "vision-rag.skill-packages.v1";
+  const resourcePageSize = 10;
+  const codeToolListPath = "/v1/tools/code/list";
+  const dialog = document.getElementById("catalogDialog");
+  const form = document.getElementById("catalogForm");
+  const dialogBody = document.getElementById("catalogDialogBody");
+  const dialogTitle = document.getElementById("catalogDialogTitle");
+  const formError = document.getElementById("catalogFormError");
+  const saveButton = document.getElementById("catalogSave");
+  const cancelButton = document.getElementById("catalogCancel");
+  let active = null;
+  let editing = null;
+  let codeTools = { tenant: "", status: "idle", items: [] };
+
+  // 同一租户的智能体及其资源一起保存，删除资源前可从同一份目录检查绑定。
+  function readCatalog(tenant = currentTenant()) {
+    const raw = localStorage.getItem(storagePrefix + tenant);
+    if (!raw) return { agents: [], tools: [], skills: [] };
+    const catalog = JSON.parse(raw);
+    if (!catalog || !Array.isArray(catalog.tools) || !Array.isArray(catalog.skills)) {
+      throw new Error("本地目录格式无效。");
+    }
+    // 旧的本地代码工具绑定改用后端标识，目录可用后会继续匹配同标识工具。
+    const legacyTools = new Map(catalog.tools.filter(tool => tool.type === "code")
+      .map(tool => [tool.id, codeToolId(tool.identifier)]));
+    catalog.agents = Array.isArray(catalog.agents) ? catalog.agents : [];
+    for (const agent of catalog.agents) {
+      agent.toolIds = Array.from(new Set((agent.toolIds || []).map(id => legacyTools.get(id) || id)));
+    }
+    return catalog;
+  }
+
+  function writeCatalog(catalog, tenant = currentTenant()) {
+    try {
+      localStorage.setItem(storagePrefix + tenant, JSON.stringify(catalog));
+    } catch {
+      throw new Error("保存失败，请检查浏览器是否允许本地存储，以及存储空间是否充足。");
+    }
+  }
+
+  function setupPage(page) {
+    const root = document.getElementById("tab-" + page.tab);
+    const isResource = Boolean(page.idField);
+    if (isResource) {
+      page.number = 1;
+      page.pendingStatuses = new Set();
+    }
+    const types = page.key === "tools" ? `<select data-catalog-type aria-label="工具类型">
+      <option value="">全部类型</option><option value="0">内部工具</option><option value="1">MCP 工具</option>
+    </select>` : "";
+    const note = {
+      agents: "智能体配置保存在当前租户的数据库。模型对话、MCP 发现和工具执行需要智能体后端。",
+      tools: "新登记的 MCP 工具保存到当前租户的数据库。",
+      skills: "新导入的 Skill 保存到当前租户，导入后可在智能体中选择。",
+    }[page.key];
+    const source = isResource && page.local !== false ? `<select data-catalog-source aria-label="${page.label}来源">
+      <option value="database">数据库</option><option value="local">浏览器本地</option>
+    </select>` : "";
+    const pager = isResource ? `<nav class="catalog-actions catalog-pagination" aria-label="${page.label}分页" data-catalog-pager hidden>
+      <span class="hint" data-catalog-page-info role="status"></span>
+      <button type="button" class="secondary small" data-catalog-step="-1">上一页</button>
+      <button type="button" class="secondary small" data-catalog-step="1">下一页</button>
+    </nav>` : "";
+    const searchHint = { agents: "搜索名称或标识", tools: "搜索名称、ID 或标识", skills: "搜索名称、ID 或适用场景" }[page.key];
+    root.innerHTML = `<aside class="catalog-note"><strong>${isResource ? page.label + "来源" : "本地配置"}</strong><span>${note}</span></aside>
+      <div class="card catalog-card">
+        <div class="catalog-head"><h3>${page.label}列表 <span class="catalog-count" data-catalog-count></span></h3>
+          <div class="catalog-actions">
+            ${isResource ? '<button type="button" class="secondary" data-catalog-action="reload">刷新</button>' : ""}
+            <button type="button" data-catalog-action="create">${page.create}</button>
+          </div>
+        </div>
+        <div class="catalog-filters" role="search">
+          <input type="search" maxlength="80" placeholder="${searchHint}" aria-label="搜索${page.label}" data-catalog-search>
+          ${types}${source}
+          <select data-catalog-status aria-label="状态"><option value="">全部状态</option><option value="enabled">启用</option><option value="disabled">${page.disabledLabel ?? "停用"}</option></select>
+        </div>
+        <div data-catalog-list></div>
+        ${pager}
+      </div>`;
+    root.addEventListener("input", event => {
+      if (!event.target.matches("[data-catalog-search]")) return;
+      if (!isResource) { renderAgentPage(page); return; }
+      page.request?.abort();
+      clearTimeout(page.searchTimer);
+      page.searchTimer = setTimeout(() => loadResourcePage(page), 250);
+    });
+    root.addEventListener("change", event => {
+      if (!event.target.matches("[data-catalog-type],[data-catalog-status],[data-catalog-source]")) return;
+      if (isResource) loadResourcePage(page);
+      else renderAgentPage(page);
+    });
+    root.addEventListener("click", event => {
+      const step = event.target.closest("[data-catalog-step]");
+      if (step) loadResourcePage(page, page.number + Number(step.dataset.catalogStep));
+      const button = event.target.closest("[data-catalog-action]");
+      if (button) handleAction(page, button);
+    });
+    page.root = root;
+  }
+
+  function activate(tab) {
+    active = pages.find(page => page.tab === tab) || null;
+    refresh();
+  }
+
+  function refresh() {
+    if (agentTest.isActive()) {
+      agentTest.render();
+      return;
+    }
+    if (!active) return;
+    // 本地工具列表需要后端的代码工具目录，数据库来源不需要。
+    if (active.key === "tools" && codeTools.tenant !== currentTenant()) {
+      loadCodeTools();
+      return;
+    }
+    if (active.idField) {
+      loadResourcePage(active);
+      return;
+    }
+    renderAgentPage(active);
+  }
+
+  function toolType(tool) {
+    return tool.type === "mcp" ? "MCP 工具" : "代码工具";
+  }
+
+  function codeToolId(identifier) {
+    return `code:${identifier}`;
+  }
+
+  function toolOptions(catalog, selected = []) {
+    const tools = catalog.tools.filter(item => item.type === "mcp");
+    if (codeTools.tenant === currentTenant()) tools.push(...codeTools.items);
+    // 查询失败或后端移除工具时，已有绑定仍可查看并手动解绑。
+    const availableIds = new Set(tools.map(tool => tool.id));
+    for (const id of selected) {
+      if (id.startsWith("code:") && !availableIds.has(id)) {
+        tools.push({ id, name: id.slice(5), type: "code", enabled: false, unavailable: true });
+      }
+    }
+    return tools;
+  }
+
+  async function loadCodeTools() {
+    const tenant = currentTenant();
+    if (codeTools.tenant === tenant && codeTools.status === "loading") return;
+    const loading = { tenant, status: "loading", items: codeTools.tenant === tenant ? codeTools.items : [] };
+    codeTools = loading;
+    refresh();
+    try {
+      // 桌面 HTML 沿用已有本机 API 地址，同源版本则请求当前服务。
+      const response = await fetch(`${agentApi}${codeToolListPath}?${tenantQuery()}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+        headers: state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {},
+      });
+      if (response.status === 404) throw new Error("后端尚未提供代码工具目录接口。");
+      if (!response.ok) throw new Error(`读取代码工具失败（HTTP ${response.status}）。`);
+      const body = await response.json();
+      if (body?.code !== 0 || !Array.isArray(body.data)) throw new Error("后端未返回有效的代码工具目录。");
+      loading.items = body.data.map(tool => {
+        if (!tool || typeof tool.identifier !== "string" || !tool.identifier.trim()) {
+          throw new Error("代码工具没有有效标识。");
+        }
+        return {
+          id: codeToolId(tool.identifier), identifier: tool.identifier, type: "code",
+          name: tool.name || tool.identifier, description: tool.description || "",
+          handler: tool.function_name || tool.identifier, enabled: tool.enabled !== false,
+        };
+      });
+      loading.status = "ready";
+    } catch (error) {
+      loading.items = [];
+      loading.status = "error";
+      loading.message = error instanceof TypeError || error.name === "TimeoutError"
+        ? "未连接到代码工具目录。后端可用后可刷新。" : error.message;
+    }
+    if (codeTools !== loading || currentTenant() !== tenant) return;
+    if (active?.key === "agents") loadResourcePage(active);
+    refreshAgentTools();
+  }
+
+  function refreshAgentTools() {
+    if (!dialog.open || editing?.page.key !== "agents" || editing.tenant !== currentTenant()) return;
+    const bindings = dialogBody.querySelector('[data-catalog-bindings="toolIds"]');
+    if (!bindings) return;
+    try {
+      const selected = Array.from(bindings.querySelectorAll("input:checked"), input => input.value);
+      bindings.outerHTML = checkboxes(toolOptions(readCatalog(), selected), selected, "toolIds", "绑定工具");
+    } catch (error) {
+      showFormError(error);
+    }
+  }
+
+  function bindingField(key) {
+    return key === "tools" ? "toolIds" : "skillIds";
+  }
+
+  // 智能体编号是字符串，工具和 Skill 编号是整数。
+  function resourceId(page, id) {
+    return page.idType === "string" ? String(id) : Number(id);
+  }
+
+  function statusBadge(enabled, disabledLabel = "停用") {
+    return enabled ? '<span class="badge ok">启用</span>' : `<span class="badge warn">${disabledLabel}</span>`;
+  }
+
+  function renderCatalogTable(page, tableRows) {
+    const headers = page.columns.map(column => `<th scope="col">${column}</th>`).join("");
+    page.root.querySelector("[data-catalog-list]").innerHTML = `<div class="catalog-table" tabindex="0" role="region" aria-label="${page.label}列表">
+      <table><thead><tr>${headers}</tr></thead><tbody>${tableRows}</tbody></table>
+    </div>`;
+  }
+
+  function renderResourcePage(page, { items = [], total = 0, number = 1, last = 0, message = "" } = {}) {
+    const tableRows = items.map(item => renderRow(page, item)).join("");
+    renderCatalogTable(page, tableRows || `<tr><td colspan="${page.columns.length}"><div class="catalog-empty" role="status">${esc(message)}</div></td></tr>`);
+    page.root.querySelector("[data-catalog-count]").textContent = last ? `共 ${total} 项` : "";
+    const pager = page.root.querySelector("[data-catalog-pager]");
+    pager.hidden = !last;
+    pager.querySelector("[data-catalog-page-info]").textContent = last ? `第 ${number} / ${last} 页 · 每页 ${resourcePageSize} 条` : "";
+    pager.querySelector('[data-catalog-step="-1"]').disabled = number <= 1;
+    pager.querySelector('[data-catalog-step="1"]').disabled = number >= last;
+    if (last) page.number = number;
+  }
+
+  async function loadResourcePage(page, number = 1) {
+    if (active !== page) return;
+    page.number = number;
+    clearTimeout(page.searchTimer);
+    page.request?.abort();
+    const keywords = page.root.querySelector("[data-catalog-search]").value.trim();
+    const filter = page.root.querySelector("[data-catalog-status]").value;
+    const type = page.root.querySelector("[data-catalog-type]")?.value || "";
+    const source = page.root.querySelector("[data-catalog-source]")?.value || "database";
+    const filtered = Boolean(keywords || filter || type);
+    const emptyMessage = filtered ? "没有匹配的记录。" : `当前租户暂无${page.label}。`;
+    if (source === "local") {
+      try {
+        const query = keywords.toLowerCase();
+        const entries = readCatalog()[page.key];
+        const matches = entries.filter(item =>
+          (page.key !== "tools" || (item.type === "mcp" && type !== "0")) &&
+          [item.id, item.name, item.identifier, item.description].filter(Boolean).join(" ").toLowerCase().includes(query) &&
+          (!filter || item.enabled === (filter === "enabled")));
+        const last = Math.max(1, Math.ceil(matches.length / resourcePageSize));
+        const current = Math.max(1, Math.min(number, last));
+        const start = (current - 1) * resourcePageSize;
+        renderResourcePage(page, { items: matches.slice(start, start + resourcePageSize), total: matches.length,
+          number: current, last, message: filtered ? emptyMessage : page.empty });
+      } catch {
+        renderResourcePage(page, { message: `无法读取本地${page.label}，请检查浏览器存储权限。` });
+      }
+      return;
+    }
+
+    const tenant = currentTenant();
+    const request = new AbortController();
+    page.request = request;
+    const isCurrent = () => !request.signal.aborted && active === page && currentTenant() === tenant;
+    renderResourcePage(page, { message: `正在加载${page.label}…` });
+    const query = tenantQuery({ page: number, page_size: resourcePageSize, keywords });
+    if (filter) query.set("status", filter === "enabled" ? "1" : "0");
+    if (type) query.set("tool_type", type);
+    const failureMessage = `${page.label}列表加载失败，请刷新重试。`;
+    try {
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
+      const { body } = await api(`/v1/agents/${page.key}/list?${query}`, { method: "GET", signal }, agentApi);
+      // 切换租户、筛选或来源后，迟到的响应不能覆盖当前列表。
+      if (!isCurrent()) return;
+      if (body?.code !== 0 || !Array.isArray(body.data?.[page.key])) {
+        throw new Error(body?.msg || body?.message || failureMessage);
+      }
+      const { total, page: current, total_pages: last } = body.data;
+      const items = body.data[page.key].map(item => ({
+        ...item, id: item[page.idField], enabled: item.status === "1", fromDatabase: true,
+      }));
+      page.items = items;
+      renderResourcePage(page, { items, total, number: current, last, message: emptyMessage });
+    } catch (error) {
+      if (isCurrent()) renderResourcePage(page, { message: error instanceof TypeError || error.name === "TimeoutError"
+        ? failureMessage : error.message });
+    }
+  }
+
+  function renderAgentPage(page) {
+    const list = page.root.querySelector("[data-catalog-list]");
+    const count = page.root.querySelector("[data-catalog-count]");
+    let catalog;
+    try {
+      catalog = readCatalog();
+    } catch {
+      count.textContent = "";
+      list.innerHTML = '<p class="msg err" role="alert">无法读取本地目录，请检查浏览器存储权限。</p>';
+      return;
+    }
+    const query = page.root.querySelector("[data-catalog-search]").value.trim().toLowerCase();
+    const status = page.root.querySelector("[data-catalog-status]").value;
+    const all = catalog.agents;
+    const rows = all.filter(item => {
+      const searchText = [item.name, item.id, item.identifier, item.description].filter(Boolean).join(" ").toLowerCase();
+      return searchText.includes(query) && (!status || item.enabled === (status === "enabled"));
+    });
+    count.textContent = rows.length === all.length ? `共 ${all.length} 项` : `${rows.length} / ${all.length} 项`;
+    if (!rows.length) {
+      const title = all.length ? "没有匹配的记录" : `还没有${page.label}`;
+      const hint = all.length ? "调整搜索词或筛选条件。" : page.empty;
+      list.innerHTML = `<div class="catalog-empty"><strong>${title}</strong><p class="hint">${hint}</p></div>`;
+      return;
+    }
+    renderCatalogTable(page, rows.map(item => renderRow(page, item)).join(""));
+  }
+
+  function renderRow(page, item) {
+    const itemTitle = `<strong class="catalog-name">${esc(item.name)}</strong>`;
+    const disabledLabel = page.disabledLabel ?? "停用";
+    const status = statusBadge(item.enabled, disabledLabel);
+    let columns;
+    if (page.key === "agents") {
+      const toolTags = (item.tool_names || []).length
+        ? item.tool_names.map(name => `<span class="badge run">${esc(name)}</span>`).join(" ")
+        : '<span class="hint">未绑定</span>';
+      const skillTags = (item.skill_names || []).length
+        ? item.skill_names.map(name => `<span class="badge ok">${esc(name)}</span>`).join(" ")
+        : '<span class="hint">未绑定</span>';
+      const kb = item.kb_id
+        ? `${esc(item.kb_name || item.kb_id)}<div class="hint">${esc(item.kb_id)}${Number(item.kb_status) === 1 ? "" : " · 检索停用"}</div>`
+        : '<span class="hint">未关联</span>';
+      columns = `<td class="catalog-code">${esc(item.agent_id)}</td>
+        <td>${itemTitle}<div class="hint">${esc(item.model_id || "默认对话模型")}</div></td>
+        <td>${toolTags}</td><td>${kb}</td><td>${skillTags}</td>`;
+    } else if (page.key === "tools") {
+      const type = item.tool_type ?? 1;
+      const label = { 0: "内部工具", 1: "MCP 工具" }[type];
+      columns = `<td class="catalog-code">${esc(item.id)}</td><td>${itemTitle}</td><td>${status}</td>
+        <td><span class="badge run">${esc(type)} · ${esc(label || "未知类型")}</span></td>`;
+    } else {
+      columns = `<td class="catalog-code">${esc(item.id)}</td><td>${itemTitle}</td>
+        <td class="catalog-summary">${esc(item.description || "—")}</td><td>${esc(item.version)}</td><td>${status}</td>`;
+    }
+    const button = (action, label, style = "secondary", disabled = false) => `<button type="button" class="small ${style}" data-catalog-action="${action}" data-id="${escAttr(item.id)}"${disabled ? " disabled" : ""}>${label}</button>`;
+    if (page.idField) {
+      const pending = item.fromDatabase && page.pendingStatuses.has(String(item.id));
+      const editable = page.key === "agents" || (page.key === "tools" && !item.fromDatabase);
+      return `<tr>${columns}<td><div class="catalog-actions">
+        ${editable ? button("edit", page.key === "agents" ? "修改" : "编辑") : ""}
+        ${button(item.fromDatabase ? "disable-database" : "disable", "禁用", "secondary", pending || !item.enabled)}
+        ${button(item.fromDatabase ? "enable-database" : "enable", "启用", "secondary", pending || item.enabled)}
+        <button type="button" class="small danger" data-catalog-action="remove-resource" data-id="${escAttr(item.id)}"
+          data-resource-name="${escAttr(item.name)}" data-resource-source="${item.fromDatabase ? "database" : "local"}"${pending ? " disabled" : ""}>删除</button>
+      </div></td></tr>`;
+    }
+    const agentActions = button("preview", "配置预览") + (item.enabled ? button("test", "测试") : "");
+    return `<tr>${columns}<td>${status}</td><td><div class="catalog-actions">
+      ${button("edit", "编辑")}${agentActions}${button("toggle", item.enabled ? disabledLabel : "启用")}${button("remove", "删除", "danger")}
+    </div></td></tr>`;
+  }
+
+  function field(label, control, { wide = false, hint = "" } = {}) {
+    return `<label class="catalog-field${wide ? " catalog-field-wide" : ""}"><span>${label}</span>${control}${hint ? `<span class="hint">${hint}</span>` : ""}</label>`;
+  }
+
+  function checkboxes(items, selected, name, legend) {
+    const options = items.map(item => {
+      const checked = selected.includes(item.id);
+      const badge = !item.enabled ? `<span class="badge warn">${item.unavailable ? "暂不可用" : "已停用"}</span>` :
+        name === "toolIds" ? `<span class="badge run">${toolType(item)}</span>` : "";
+      return `<label class="catalog-binding"><input type="checkbox" name="${name}" value="${escAttr(item.id)}" ${checked ? "checked" : ""} ${!item.enabled && !checked ? "disabled" : ""}>
+        <span>${esc(item.name)}${badge}</span></label>`;
+    }).join("");
+    return `<fieldset class="catalog-bindings" data-catalog-bindings="${name}"><legend>${legend}</legend><div class="catalog-binding-list">${options || `<p class="hint">${name === "toolIds" ? "可绑定当前租户已登记的工具。" : "请先在 Skill 管理创建 Skill。"}</p>`}</div></fieldset>`;
+  }
+
+  function agentFields(item, resources, models) {
+    const currentModel = item.model_id || "";
+    const modelNames = new Map();
+    for (const model of models) modelNames.set(model.llm_name, (modelNames.get(model.llm_name) || 0) + 1);
+    const choices = models.map(({ llm_name, fid }) => {
+      // 同名模型用后端支持的 model@factory 格式区分厂商。
+      const qualified = fid ? `${llm_name}@${fid}` : llm_name;
+      const value = modelNames.get(llm_name) > 1 || currentModel === qualified ? qualified : llm_name;
+      return { value, label: fid ? `${llm_name}（${fid}）` : llm_name };
+    });
+    if (currentModel && !choices.some(option => option.value === currentModel)) {
+      // 编辑时保留历史配置，避免仅修改其他字段就重置模型。
+      choices.unshift({ value: currentModel, label: `${currentModel}（当前配置）` });
+    }
+    const modelOptions = choices.map(({ value, label }) => {
+      const tooLong = value.length > 64 && value !== currentModel;
+      return `<option value="${escAttr(value)}"${value === currentModel ? " selected" : ""}${tooLong ? " disabled" : ""}>${esc(label)}${tooLong ? "（超出智能体模型标识长度限制）" : ""}</option>`;
+    }).join("");
+    const idField = item.agent_id ? field("Agent ID", `<input type="text" value="${escAttr(item.agent_id)}" readonly>`) : "";
+    const toolIds = (item.tool_ids || []).map(String);
+    const skillIds = (item.skill_ids || []).map(String);
+    return `${idField}${field("对话模型", `<select name="model"><option value="">使用默认对话模型</option>${modelOptions}</select>`, { hint: models.length ? "" : "当前租户暂无已启用的对话模型。" })}
+      ${field("系统提示词", `<textarea name="prompt" rows="3" maxlength="8192" placeholder="可选">${esc(item.system_prompt || "")}</textarea>`, { wide: true })}
+      ${agentKnowledgeBaseFields(item)}
+      ${checkboxes(resources.tools, toolIds, "toolIds", "绑定工具")}
+      ${checkboxes(resources.skills, skillIds, "skillIds", "绑定 Skill")}`;
+  }
+
+  function agentKnowledgeBaseFields(item) {
+    const bound = Boolean(item.kb_id);
+    const enabled = bound && item.kb_status === 1;
+    return `${field("关联知识库", `<select name="kb_id" aria-describedby="agentKbMessage">
+      <option value="">不关联知识库</option>
+      ${bound ? `<option value="${escAttr(item.kb_id)}" selected>${esc(item.kb_id)}（已绑定）</option>` : ""}
+    </select>`)}
+      ${field("知识库检索状态", `<select name="kb_status" ${bound ? "" : "disabled"}>
+        <option value="0" ${enabled ? "" : "selected"}>停用</option>
+        <option value="1" ${enabled ? "selected" : ""}>启用</option>
+      </select>`, { hint: "停用检索时保留已关联的知识库。" })}
+      <div class="catalog-actions catalog-field-wide" data-agent-kb-feedback>
+        <span id="agentKbMessage" class="hint" role="status"></span>
+        <button type="button" class="secondary small" data-agent-kb-retry hidden>重试加载</button>
+      </div>`;
+  }
+
+  async function loadAgentKnowledgeBases() {
+    const draft = editing;
+    const select = form.elements.namedItem("kb_id");
+    const feedback = dialogBody.querySelector("[data-agent-kb-feedback]");
+    const message = feedback.querySelector("[role=status]");
+    const retry = feedback.querySelector("[data-agent-kb-retry]");
+    const isCurrent = () => dialog.open && editing === draft && currentTenant() === draft.tenant;
+    message.textContent = "正在加载知识库…";
+    retry.hidden = true;
+    try {
+      const { status, body } = await api("/v1/kb/list", {
+        method: "POST", body: JSON.stringify(tenantBody({ page_size: 0 })), signal: AbortSignal.timeout(8000),
+      });
+      if (status !== 200 || body?.code !== 0 || !Array.isArray(body.data?.kbs)) {
+        throw new Error("知识库列表响应无效。");
+      }
+      if (!isCurrent()) return;
+      // 读取当前选项，用户在请求期间解除的绑定不会被恢复。
+      const selected = select.value;
+      const rows = body.data.kbs;
+      const unavailable = selected && !rows.some(kb => kb.id === selected);
+      const options = rows.map(kb => new Option(`${kb.name} · ${modeText(kb.rag_mode)}`, kb.id));
+      if (unavailable) options.push(new Option(`${selected}（暂不可用）`, selected));
+      select.replaceChildren(new Option("不关联知识库", ""), ...options);
+      select.value = selected;
+      message.textContent = unavailable ? "当前列表中找不到已绑定的知识库。"
+        : rows.length ? "" : "当前租户暂无可选知识库。";
+      feedback.hidden = !message.textContent;
+    } catch {
+      if (!isCurrent()) return;
+      message.textContent = "知识库列表加载失败，可重试。";
+      retry.hidden = false;
+    }
+  }
+
+  // 智能体可绑定的工具和 Skill 来自当前租户的数据库，按租户缓存。
+  let agentResources = { tenant: "", status: "idle", tools: [], skills: [], message: "" };
+
+  async function loadAgentResources(force = false) {
+    const tenant = currentTenant();
+    if (!force && agentResources.tenant === tenant && agentResources.status === "ready") return agentResources;
+    agentResources = { tenant, status: "loading", tools: [], skills: [], message: "" };
+    const loading = agentResources;
+    try {
+      const [toolRes, skillRes] = await Promise.all([
+        api(`/v1/agents/tools/list?${tenantQuery({ page: 1, page_size: 100 })}`, { method: "GET" }, agentApi),
+        api(`/v1/agents/skills/list?${tenantQuery({ page: 1, page_size: 100 })}`, { method: "GET" }, agentApi),
+      ]);
+      if (toolRes.body?.code !== 0 || !Array.isArray(toolRes.body.data?.tools)) {
+        throw new Error(toolRes.body?.msg || toolRes.body?.message || "工具列表读取失败。");
+      }
+      if (skillRes.body?.code !== 0 || !Array.isArray(skillRes.body.data?.skills)) {
+        throw new Error(skillRes.body?.msg || skillRes.body?.message || "Skill 列表读取失败。");
+      }
+      loading.tools = toolRes.body.data.tools.map(tool => ({
+        id: String(tool.tool_id), name: tool.name || String(tool.tool_id),
+        enabled: tool.status === "1", type: tool.tool_type,
+      }));
+      loading.skills = skillRes.body.data.skills.map(skill => ({
+        id: String(skill.skill_id), name: skill.name || String(skill.skill_id),
+        enabled: skill.status === "1",
+      }));
+      loading.status = "ready";
+    } catch (error) {
+      loading.status = "error";
+      loading.message = error.message || "无法加载工具和 Skill 列表。";
+    }
+    return loading;
+  }
+
+  async function openAgentEditor(page, item) {
+    const tenant = currentTenant();
+    const [resources, modelResponse] = await Promise.all([
+      loadAgentResources(),
+      // 每次打开弹窗读取最新模型配置，避免使用对话页的旧选项。
+      api(`/v1/llm/list?${tenantQuery({ model_type: "chat", flat: "1" })}`, {
+        method: "GET", signal: AbortSignal.timeout(8000),
+      }, agentApi).then(response => response.body).catch(() => null),
+    ]);
+    if (active !== page || currentTenant() !== tenant || dialog.open) return;
+
+    const title = item ? "修改智能体" : "创建智能体";
+    const modelError = modelResponse?.code !== 0 || !Array.isArray(modelResponse.data);
+    if (resources.status === "error" || modelError) {
+      const message = resources.message || modelResponse?.msg || "对话模型列表加载失败，请重新打开弹窗。";
+      showDialog(title, `<p role="alert">${esc(message)}</p>`, false);
+      return;
+    }
+    const models = modelResponse.data.filter(model => model.status === "1" && model.llm_name);
+    editing = { page, id: item?.agent_id || "", tenant, status: item?.status || "1" };
+    const name = field("名称", `<input type="text" name="name" maxlength="128" required autofocus value="${escAttr(item?.name || "")}">`);
+    const lead = '<p class="hint catalog-editor-lead">保存后立即写入当前租户数据库。知识库、工具和 Skill 均可留空，默认能力为 LLM 对话。</p>';
+    showDialog(title, `${lead}<div class="catalog-fields">${name}${agentFields(item || {}, resources, models)}</div>`, true);
+    loadAgentKnowledgeBases();
+  }
+
+  function toolFields(item) {
+    return `${field("工具标识", `<input type="text" name="identifier" required maxlength="64" value="${escAttr(item.identifier || "")}" placeholder="kb_search">`, { hint: "系统引用工具时使用的唯一标识。" })}
+      ${field("MCP 服务地址", `<input type="url" name="serverUrl" maxlength="512" value="${escAttr(item.serverUrl || "")}" placeholder="https://mcp.example.internal/mcp" required>`, { wide: true })}
+      ${field("MCP 工具名称", `<input type="text" name="remoteName" maxlength="128" value="${escAttr(item.remoteName || "")}" placeholder="query_ticket" required>`, { wide: true })}
+      ${field("工具说明", `<textarea name="description" rows="2" maxlength="1000" placeholder="说明何时使用此工具">${esc(item.description || "")}</textarea>`, { wide: true })}
+      ${field("参数结构（JSON Schema，可选）", `<textarea name="schema" rows="3" maxlength="16384" placeholder='{"type":"object","properties":{}}'>${item.schema ? esc(JSON.stringify(item.schema, null, 2)) : ""}</textarea>`, { wide: true, hint: "声明模型调用时传给后端的参数、类型及必填项。" })}`;
+  }
+
+  function skillFields() {
+    return `${field("版本", '<input type="text" name="version" maxlength="64" required value="1.0.0">')}
+      ${field("适用场景", '<input type="text" name="description" maxlength="1024" placeholder="例如处理运维工单">', { wide: true })}`;
+  }
+
+  function skillSourceFields() {
+    return `<section class="skill-source" aria-labelledby="skillSourceTitle">
+      <h4 id="skillSourceTitle">导入本地 Skill</h4>
+      <div class="skill-source-panel">
+        <p class="hint">选择根目录包含 SKILL.md 的文件夹，也可以选单个 Markdown 文件。</p>
+        <div class="catalog-actions">
+          <button type="button" class="secondary" data-skill-select="directory" autofocus>选择文件夹</button>
+          <button type="button" class="secondary" data-skill-select="file">选择 Markdown</button>
+        </div>
+        <input type="file" webkitdirectory data-skill-picker="directory" hidden>
+        <input type="file" accept=".md,.markdown,text/markdown" data-skill-picker="file" hidden>
+        <p class="skill-source-status" data-skill-status role="status" hidden></p>
+      </div>
+    </section>`;
+  }
+
+  // 清理历史浏览器记录时，继续使用原来的 IndexedDB 文件库。
+  async function changeSkillPackage(change) {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(skillPackageDatabase, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("packages", { keyPath: "id" });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error("本地 Skill 文件库被其他标签页占用。"));
+    });
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction("packages", "readwrite");
+        transaction.oncomplete = resolve;
+        transaction.onabort = () => reject(transaction.error);
+        change(transaction.objectStore("packages"));
+      });
+    } finally {
+      database.close();
+    }
+  }
+
+  function discardSkillPackage(id) {
+    if (id) changeSkillPackage(store => store.delete(id)).catch(error => console.warn("无法清理旧 Skill 文件。", error));
+  }
+
+  function skillScalar(lines, key) {
+    const index = lines.findIndex(line => line.startsWith(`${key}:`));
+    if (index < 0) return "";
+    const value = lines[index].slice(key.length + 1).trim();
+    if (/^[|>][-+\d]*(?:\s+#.*)?$/.test(value)) {
+      const block = [];
+      for (const line of lines.slice(index + 1)) {
+        if (line && !/^\s/.test(line)) break;
+        block.push(line.trim());
+      }
+      return block.filter(Boolean).join(" ");
+    }
+    const doubleQuoted = value.match(/^"(?:[^"\\]|\\.)*"(?=\s*(?:#.*)?$)/)?.[0];
+    if (doubleQuoted) {
+      try { return JSON.parse(doubleQuoted); }
+      catch { return doubleQuoted.slice(1, -1); }
+    }
+    const singleQuoted = value.match(/^'((?:[^']|'')*)'(?=\s*(?:#.*)?$)/)?.[1];
+    if (singleQuoted !== undefined) return singleQuoted.replace(/''/g, "'");
+    return value.replace(/\s+#.*$/, "").trim();
+  }
+
+  function readSkillMetadata(markdown) {
+    // 提取表单所需的常见 YAML 字段，完整 Markdown 会原样保留在文件包中。
+    const header = markdown.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?=\n|$)/)?.[1] || "";
+    const metadata = header.match(/^metadata:[ \t]*\n((?:[ \t]+[^\n]*(?:\n|$))+)/m)?.[1] || "";
+    return {
+      name: skillScalar(header.split("\n"), "name"),
+      description: skillScalar(header.split("\n"), "description"),
+      version: skillScalar(header.split("\n"), "version") || skillScalar(metadata.split("\n").map(line => line.trimStart()), "version"),
+    };
+  }
+
+  function skillFiles(files, kind) {
+    if (kind === "file") {
+      const [file] = files;
+      if (!/\.(md|markdown)$/i.test(file.name)) throw new Error("请选择 Markdown 文件（.md 或 .markdown）。");
+      return { label: file.name, entry: file, files: [{ path: file.name, file }] };
+    }
+    const label = files[0].webkitRelativePath.split("/")[0];
+    const prefix = `${label}/`;
+    if (!label || files.some(file => !file.webkitRelativePath.startsWith(prefix))) {
+      throw new Error("请选择一个 Skill 文件夹。");
+    }
+    const packageFiles = files.map(file => ({ path: file.webkitRelativePath.slice(prefix.length), file }));
+    const entries = packageFiles.filter(item => /^skill\.md$/i.test(item.path));
+    if (entries.length !== 1) throw new Error("请选择根目录含有一个 SKILL.md 的 Skill 文件夹。");
+    return { label, entry: entries[0].file, files: packageFiles };
+  }
+
+  function setSkillStatus(text, reading = false) {
+    const status = dialogBody.querySelector("[data-skill-status]");
+    status.textContent = text;
+    status.hidden = !text;
+    status.dataset.state = reading ? "reading" : "loaded";
+  }
+
+  function showFormError(error) {
+    formError.textContent = error.message || "无法保存配置。";
+    formError.hidden = false;
+    formError.scrollIntoView({ block: "nearest" });
+  }
+
+  async function loadSkillFiles(input) {
+    const draft = editing;
+    const files = Array.from(input.files);
+    input.value = "";
+    if (!draft || !files.length || draft.saving || draft.reading) return;
+    const previousStatus = dialogBody.querySelector("[data-skill-status]").textContent;
+    draft.reading = true;
+    saveButton.disabled = true;
+    formError.hidden = true;
+    setSkillStatus("正在读取本地 Skill…", true);
+    try {
+      const selected = skillFiles(files, input.dataset.skillPicker);
+      const markdown = (await selected.entry.text()).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+      if (!markdown.trim()) throw new Error("所选 Skill 的 Markdown 内容为空。");
+      if (editing !== draft || !dialog.open) return;
+      const metadata = readSkillMetadata(markdown);
+      const heading = markdown.match(/^#[ \t]+([^\n]+)/m)?.[1];
+      const fallbackName = selected.label.replace(/\.(md|markdown)$/i, "");
+      form.elements.namedItem("name").value = (metadata.name || heading || fallbackName).slice(0, 64);
+      form.elements.namedItem("description").value = metadata.description.replace(/\s*\n\s*/g, " ").slice(0, 1024);
+      form.elements.namedItem("version").value = (metadata.version || "1.0.0").slice(0, 64);
+      // Markdown 来自导入文件，弹窗只编辑 Skill 的元数据。
+      draft.upload = { ...selected, markdown };
+      setSkillStatus(`${selected.label} · ${selected.files.length} 个文件`);
+    } catch (error) {
+      if (editing !== draft || !dialog.open) return;
+      setSkillStatus(previousStatus);
+      showFormError(error);
+    } finally {
+      draft.reading = false;
+      if (editing === draft && dialog.open) saveButton.disabled = !draft.upload;
+    }
+  }
+
+  function showDialog(title, content, editor, { confirmDelete = false } = {}) {
+    dialogTitle.textContent = title;
+    dialogBody.innerHTML = content;
+    formError.hidden = true;
+    saveButton.hidden = !editor;
+    saveButton.disabled = false;
+    saveButton.textContent = confirmDelete ? "删除" : "保存";
+    saveButton.classList.toggle("danger", confirmDelete);
+    cancelButton.hidden = !editor;
+    if (!dialog.open) dialog.showModal();
+    if (confirmDelete) cancelButton.focus();
+  }
+
+  function editItem(page, item, catalog) {
+    const draft = item || {};
+    const isSkill = page.key === "skills";
+    const renderFields = { tools: toolFields, skills: skillFields }[page.key];
+    const label = page.key === "tools" ? "MCP 工具" : page.label;
+    const heading = item ? "编辑" + label : page.create;
+    const lead = page.key === "agents" && !item ? '<p class="hint catalog-editor-lead">保存后自动分配编号。知识库、工具和 Skill 均可留空，默认能力为 LLM 对话。</p>' : "";
+    editing = { page, id: item?.id, tenant: currentTenant() };
+    const name = field(isSkill ? "Skill 名称" : "名称", `<input type="text" name="name" maxlength="64" required ${isSkill ? "" : "autofocus"} value="${escAttr(draft.name || "")}">`);
+    const source = isSkill ? skillSourceFields() : "";
+    showDialog(heading, `${lead}${source}<div class="catalog-fields">${name}${renderFields(draft, catalog)}</div>`, true);
+    if (isSkill) saveButton.disabled = true;
+    if (page.key === "agents") loadAgentKnowledgeBases();
+  }
+
+  function previewAgent(item, catalog) {
+    editing = null;
+    const list = key => {
+      const selected = item[bindingField(key)];
+      const entries = key === "tools" ? toolOptions(catalog, selected) : catalog[key];
+      return entries.filter(entry => selected.includes(entry.id))
+        .map(entry => entry.name + (entry.unavailable ? "（暂不可用）" : entry.enabled ? "" : "（停用）"))
+        .join("、") || "未绑定";
+    };
+    showDialog("智能体配置预览", `<div class="catalog-preview">
+      <dl><dt>名称</dt><dd>${esc(item.name)}</dd><dt>智能体编号</dt><dd class="catalog-code">${esc(item.id)}</dd>
+        <dt>基础能力</dt><dd>LLM 对话</dd><dt>对话模型</dt><dd>${esc(item.model || "默认对话模型")}</dd>
+        <dt>知识库编号</dt><dd>${esc(item.kb_id || "未绑定")}</dd>
+        <dt>知识库检索</dt><dd>${statusBadge(Boolean(item.kb_id) && item.kb_status === 1)}</dd>
+        <dt>工具</dt><dd>${esc(list("tools"))}</dd><dt>Skill</dt><dd>${esc(list("skills"))}</dd>
+        <dt>状态</dt><dd>${statusBadge(item.enabled)}</dd></dl>
+      ${item.prompt ? `<div><strong>系统提示词</strong><pre>${esc(item.prompt)}</pre></div>` : ""}
+      <p class="hint">这是已保存配置的预览。接入智能体后端后，才能按此配置试聊和执行工具。</p>
+    </div>`, false);
+  }
+
+  function removeItem(page, item, catalog, { confirmed = false } = {}) {
+    if (!confirmed && !window.confirm(`删除「${item.name}」？`)) return false;
+    catalog[page.key] = catalog[page.key].filter(record => record.id !== item.id);
+    writeCatalog(catalog);
+    if (page.key === "skills") discardSkillPackage(item.source?.packageId);
+    return true;
+  }
+
+  function localResourceDeleteConflict(page, id, catalog) {
+    const field = bindingField(page.key);
+    if (catalog.agents.some(agent => agent[field]?.includes(id))) {
+      return `${page.label}已被智能体绑定，请先解除绑定后再删除。`;
+    }
+    return "";
+  }
+
+  function showResourceDeleteBlocked(page, message) {
+    editing = null;
+    showDialog(`无法删除${page.label}`, `<p role="alert">${esc(message)}</p>`, false);
+    dialog.querySelector("[data-catalog-close]").focus();
+  }
+
+  function confirmResourceDelete(page, button) {
+    const { id, resourceName, resourceSource } = button.dataset;
+    const fromDatabase = resourceSource === "database";
+    const tenant = currentTenant();
+    if (!fromDatabase) {
+      try {
+        const conflict = localResourceDeleteConflict(page, id, readCatalog(tenant));
+        if (conflict) {
+          showResourceDeleteBlocked(page, conflict);
+          return;
+        }
+      } catch (error) {
+        showResourceDeleteBlocked(page, error.message || "无法读取浏览器本地配置。");
+        return;
+      }
+    }
+    editing = { page, id, tenant, fromDatabase, deleting: true };
+    const location = fromDatabase ? "数据库" : "浏览器本地";
+    const packageLabel = page.key === "skills" ? "及其专用文件包" : "";
+    const details = `${location}记录${packageLabel}将被删除。`;
+    showDialog(`删除${page.label}`, `<p>确定删除「${esc(resourceName)}」吗？</p><p class="hint">${details}</p>`, true, { confirmDelete: true });
+  }
+
+  async function submitResourceDelete(draft) {
+    const { page, id, tenant, fromDatabase } = draft;
+    draft.saving = true;
+    saveButton.disabled = true;
+    saveButton.textContent = "删除中…";
+    formError.hidden = true;
+    try {
+      // 确认期间租户可能被异步刷新，不能在新租户下提交旧列表的操作。
+      if (currentTenant() !== tenant) throw new Error(`租户已切换，请关闭弹窗后重新选择${page.label}。`);
+      let message = `已删除${page.label}`;
+      if (fromDatabase) {
+        const { body } = await api(`/v1/agents/${page.key}/rm`, {
+          method: "POST", body: JSON.stringify({ [page.idField]: resourceId(page, id) }), signal: AbortSignal.timeout(15000),
+        }, agentApi);
+        if (body?.code === 409) {
+          showResourceDeleteBlocked(page, body.msg || body.message || `${page.label}暂时无法删除。`);
+          return;
+        }
+        if (body?.code === 404) message = `${page.label}已不存在`;
+        else if (body?.code !== 0) throw new Error(body?.msg || body?.message || `${page.label}删除失败，请重试。`);
+      } else {
+        const catalog = readCatalog(tenant);
+        // 重新检查确认期间由其他标签页添加的绑定。
+        const conflict = localResourceDeleteConflict(page, id, catalog);
+        if (conflict) {
+          showResourceDeleteBlocked(page, conflict);
+          return;
+        }
+        const item = catalog[page.key].find(record => record.id === id);
+        if (item) removeItem(page, item, catalog, { confirmed: true });
+        else message = `${page.label}已不存在`;
+      }
+      dialog.close();
+      if (active === page && currentTenant() === tenant) loadResourcePage(page, page.number);
+      toast(message);
+    } catch (error) {
+      if (error.name === "TimeoutError" || error instanceof TypeError) {
+        showFormError(new Error("未能确认删除结果，请重试或刷新列表。"));
+      } else showFormError(error);
+    } finally {
+      draft.saving = false;
+      if (editing === draft && dialog.open) {
+        saveButton.disabled = false;
+        saveButton.textContent = "删除";
+      }
+    }
+  }
+
+  async function updateDatabaseResourceStatus(page, button, status) {
+    const { id } = button.dataset;
+    if (page.pendingStatuses.has(id)) return;
+    const tenant = currentTenant();
+    page.pendingStatuses.add(id);
+    button.closest("tr").querySelectorAll("button").forEach(control => { control.disabled = true; });
+    try {
+      const { body } = await api(`/v1/agents/${page.key}/set_status`, {
+        method: "POST", body: JSON.stringify({ [page.idField]: resourceId(page, id), status }), signal: AbortSignal.timeout(15000),
+      }, agentApi);
+      if (body?.code !== 0) throw new Error(body?.msg || body?.message || `${page.label}状态更新失败，请重试。`);
+      if (currentTenant() === tenant) toast(`已${status === "1" ? "启用" : "禁用"}${page.label}`);
+    } catch (error) {
+      if (currentTenant() === tenant) {
+        const message = error.name === "TimeoutError" || error instanceof TypeError
+          ? `未能确认${page.label}状态，请刷新后重试。` : error.message;
+        toast(message, false);
+      }
+    } finally {
+      page.pendingStatuses.delete(id);
+      // 用当前筛选重查，让列表显示数据库状态，避免覆盖切换后的来源。
+      const source = page.root.querySelector("[data-catalog-source]")?.value || "database";
+      if (active === page && currentTenant() === tenant && source === "database") {
+        loadResourcePage(page, page.number);
+      }
+    }
+  }
+
+  function handleAction(page, button) {
+    const { catalogAction: action, id } = button.dataset;
+    if (action === "reload") {
+      loadResourcePage(page, page.number);
+      return;
+    }
+    if (action === "remove-resource") {
+      confirmResourceDelete(page, button);
+      return;
+    }
+    if (action === "enable-database" || action === "disable-database") {
+      updateDatabaseResourceStatus(page, button, action === "enable-database" ? "1" : "0");
+      return;
+    }
+    if (page.key === "agents") {
+      handleAgentAction(page, action, id);
+      return;
+    }
+    try {
+      if (action === "create") {
+        editItem(page, null);
+        return;
+      }
+      const catalog = readCatalog();
+      const item = catalog[page.key].find(record => record.id === id);
+      if (!item || (page.key === "tools" && item.type !== "mcp")) toast("该记录无法在本地修改。", false);
+      else if (action === "edit" && page.key !== "skills") editItem(page, item, catalog);
+      else if (action === "preview") previewAgent(item, catalog);
+      else if (action === "test" && item.enabled) agentTest.open(item.id);
+      else if (action === "remove" && page.key === "agents") {
+        if (removeItem(page, item, catalog)) toast("已删除" + page.label);
+      }
+      else if (action === "toggle" || action === "disable" || action === "enable") {
+        item.enabled = action === "toggle" ? !item.enabled : action === "enable";
+        writeCatalog(catalog);
+        toast(item.enabled ? "已启用" : `已${page.disabledLabel ?? "停用"}`);
+      }
+      if (!dialog.open) {
+        if (page.idField) loadResourcePage(page, page.number);
+        else renderAgentPage(page);
+      }
+    } catch (error) {
+      toast(error.message || "无法更新本地配置。", false);
+    }
+  }
+
+  function handleAgentAction(page, action, id) {
+    const item = (page.items || []).find(record => String(record.id) === String(id)) || null;
+    if (action === "create") {
+      openAgentEditor(page, null).catch(error => toast(error.message || "无法打开智能体编辑器。", false));
+      return;
+    }
+    if (!item) {
+      toast("该智能体已不在当前列表，请刷新后重试。", false);
+      return;
+    }
+    if (action === "edit") {
+      openAgentEditor(page, item).catch(error => toast(error.message || "无法打开智能体编辑器。", false));
+    }
+  }
+
+  function parseSchema(value) {
+    if (!value) return null;
+    try {
+      const schema = JSON.parse(value);
+      if (schema && typeof schema === "object" && !Array.isArray(schema)) return schema;
+    } catch { /* 统一返回表单错误 */ }
+    throw new Error("参数结构需要填写有效的 JSON 对象。");
+  }
+
+  function getMcpToolDetails(value) {
+    const identifier = value("identifier");
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(identifier)) {
+      throw new Error("工具标识须以字母或数字开头，可包含字母、数字、点、下划线或短横线。");
+    }
+    const tool = { identifier, type: "mcp", description: value("description"), schema: parseSchema(value("schema")) };
+    const url = URL.canParse(value("serverUrl")) ? new URL(value("serverUrl")) : null;
+    if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash) {
+      throw new Error("MCP 服务地址需为 HTTP(S) URL，请填写不含登录凭证和片段的地址。");
+    }
+    tool.serverUrl = url.href;
+    tool.remoteName = value("remoteName");
+    if (!tool.remoteName) throw new Error("请填写 MCP 工具名称。");
+    return tool;
+  }
+
+  function selectResourceSource(page, source) {
+    const selector = page.root.querySelector("[data-catalog-source]");
+    if (selector) selector.value = source;
+    page.root.querySelector("[data-catalog-search]").value = "";
+    page.root.querySelector("[data-catalog-status]").value = "";
+    const type = page.root.querySelector("[data-catalog-type]");
+    if (type) type.value = "";
+  }
+
+  async function registerMcpTool(name, tool) {
+    const { body } = await api("/v1/agents/tools/create", {
+      method: "POST",
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        name, identifier: tool.identifier, description: tool.description,
+        mcp_server_url: tool.serverUrl, mcp_tool_name: tool.remoteName, input_schema: tool.schema,
+      }),
+    }, agentApi);
+    if (body?.code !== 0) throw new Error(body?.msg || body?.message || "MCP 工具登记失败，请重试。");
+  }
+
+  async function createSkill(name, version, description, upload) {
+    const data = new FormData();
+    data.set("name", name);
+    data.set("version", version);
+    data.set("description", description);
+    data.set("entry_path", upload.files.find(item => item.file === upload.entry).path);
+    for (const { path, file } of upload.files) {
+      // 路径单独传递，保留文件夹内的相对目录。
+      data.append("paths", path);
+      data.append("files", file, file.name);
+    }
+    const { body } = await api("/v1/agents/skills/create", {
+      method: "POST", body: data, signal: AbortSignal.timeout(120000),
+    }, agentApi);
+    if (body?.code !== 0) throw new Error(body?.msg || body?.message || "Skill 保存失败，请重试。");
+  }
+
+  function newCatalogId(prefix) {
+    const random = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+    return `${prefix}_${random}`;
+  }
+
+  async function saveItem(event) {
+    event.preventDefault();
+    const draft = editing;
+    if (!draft || draft.reading || draft.saving) return;
+    if (draft.deleting) {
+      await submitResourceDelete(draft);
+      return;
+    }
+    if (draft.page.key === "skills" && !draft.upload) return;
+    const { page, id, tenant, upload } = draft;
+    const registeringTool = page.key === "tools" && !id;
+    draft.saving = true;
+    saveButton.disabled = true;
+    formError.hidden = true;
+    try {
+      const data = new FormData(form);
+      const value = name => String(data.get(name) || "").trim();
+      const name = value("name");
+      if (!name) throw new Error("请填写名称。");
+      if (page.key === "agents") {
+        // 智能体保存在数据库，提交前确认表单所属租户没有切换。
+        if (currentTenant() !== tenant) throw new Error("租户已切换，请关闭弹窗后重新保存。");
+        const payload = {
+          id: id || "",
+          name,
+          model_id: value("model"),
+          system_prompt: value("prompt"),
+          kb_id: value("kb_id"),
+          kb_status: value("kb_status") === "1" ? 1 : 0,
+          tool_ids: data.getAll("toolIds").map(Number).filter(Number.isInteger),
+          skill_ids: data.getAll("skillIds").map(Number).filter(Number.isInteger),
+          status: draft.status || "1",
+        };
+        const { body } = await api("/v1/agents/agents/save", {
+          method: "POST", body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
+        }, agentApi);
+        if (body?.code !== 0) throw new Error(body?.msg || body?.message || "智能体保存失败，请重试。");
+        dialog.close();
+        if (active === page && currentTenant() === tenant) loadResourcePage(page, id ? page.number : 1);
+        toast("智能体已保存");
+        return;
+      }
+      if (registeringTool) {
+        // 提交前检查表单所属租户，成功后从数据库重查第一页。
+        if (currentTenant() !== tenant) throw new Error("租户已切换，请关闭弹窗后重新登记。");
+        await registerMcpTool(name, getMcpToolDetails(value));
+        dialog.close();
+        if (active === page && currentTenant() === tenant) {
+          selectResourceSource(page, "database");
+          loadResourcePage(page);
+        }
+        toast("MCP 工具已登记");
+        return;
+      }
+      if (page.key === "skills") {
+        if (currentTenant() !== tenant) throw new Error("租户已切换，请关闭弹窗后重新保存。");
+        if (!value("version")) throw new Error("请填写 Skill 版本。");
+        await createSkill(name, value("version"), value("description"), upload);
+        if (agentResources.tenant === tenant) agentResources.status = "idle";
+        dialog.close();
+        if (active === page && currentTenant() === tenant) {
+          selectResourceSource(page, "database");
+          loadResourcePage(page);
+        }
+        toast("Skill 已保存");
+        return;
+      }
+      const catalog = readCatalog(tenant);
+      const index = catalog[page.key].findIndex(record => record.id === id);
+      if (id && index === -1) throw new Error("该记录已被删除，请关闭弹窗后刷新列表。");
+      const previous = catalog[page.key][index];
+      const recordId = id || newCatalogId("tool");
+      const item = { id: recordId, name, enabled: previous?.enabled ?? true };
+      const tool = getMcpToolDetails(value);
+      if (toolOptions(catalog).some(entry => entry.id !== id && entry.identifier.toLowerCase() === tool.identifier.toLowerCase())) {
+        throw new Error("该工具标识已存在。");
+      }
+      Object.assign(item, tool);
+      if (previous) catalog[page.key][index] = item;
+      else catalog[page.key].unshift(item);
+      writeCatalog(catalog, tenant);
+      dialog.close();
+      if (page.idField) selectResourceSource(page, "local");
+      refresh();
+      toast(page.label + "已保存");
+    } catch (error) {
+      if ((registeringTool || page.key === "skills") && (error.name === "TimeoutError" || error instanceof TypeError)) {
+        showFormError(new Error(`未能确认保存结果，请刷新${page.label}列表后重试。`));
+      } else showFormError(error);
+    } finally {
+      draft.saving = false;
+      if (editing === draft && dialog.open) saveButton.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", saveItem);
+  form.addEventListener("change", event => {
+    if (event.target.matches("[data-skill-picker]")) loadSkillFiles(event.target);
+    if (event.target.name === "kb_id") {
+      const status = form.elements.namedItem("kb_status");
+      if (!event.target.value) status.value = "0";
+      else if (status.disabled) status.value = "1";
+      status.disabled = !event.target.value;
+    }
+  });
+  dialogBody.addEventListener("click", event => {
+    if (event.target.closest("[data-agent-kb-retry]")) loadAgentKnowledgeBases();
+    const button = event.target.closest("[data-skill-select]");
+    if (button && !editing?.saving && !editing?.reading) {
+      dialogBody.querySelector(`[data-skill-picker="${button.dataset.skillSelect}"]`).click();
+    }
+  });
+  dialog.querySelectorAll("[data-catalog-close]").forEach(button => button.addEventListener("click", () => {
+    if (!editing?.saving) dialog.close();
+  }));
+  dialog.addEventListener("cancel", event => { if (editing?.saving) event.preventDefault(); });
+  dialog.addEventListener("close", () => { if (!dialog.open) editing = null; });
+  window.addEventListener("storage", event => {
+    if (event.key === null || event.key === storagePrefix + currentTenant()) refresh();
+  });
+  pages.forEach(setupPage);
+  function setupAgentTest() {
+    const root = document.getElementById("tab-agentTest");
+    const selector = document.getElementById("agentTestSelect");
+    const reset = document.getElementById("agentTestReset");
+    const meta = document.getElementById("agentTestMeta");
+    const log = document.getElementById("agentTestLog");
+    const testForm = document.getElementById("agentTestForm");
+    const input = document.getElementById("agentTestInput");
+    const send = document.getElementById("agentTestSend");
+    const sessions = new Map();
+    let tenant = "";
+    let selectedId = "";
+    let agent = null;
+    let catalogError = "";
+
+    // 当前页面按租户和智能体隔离测试历史，切换智能体时不会带入另一段对话。
+    const sessionKey = () => JSON.stringify([tenant, selectedId]);
+    const currentSession = () => sessions.get(sessionKey());
+    const isActive = () => root.classList.contains("active");
+
+    // 智能体列表来自数据库，按租户缓存，避免每次切换标签页都重新请求。
+    const agentList = { tenant: "", items: [], error: "" };
+
+    async function loadAgentList() {
+      const current = currentTenant();
+      try {
+        const { body } = await api(`/v1/agents/agents/list?${tenantQuery({ page: 1, page_size: 100 })}`,
+          { method: "GET" }, agentApi);
+        if (body?.code !== 0 || !Array.isArray(body.data?.agents)) {
+          throw new Error(body?.msg || body?.message || "智能体列表读取失败。");
+        }
+        agentList.tenant = current;
+        agentList.items = body.data.agents.map(item => ({
+          ...item, id: item.agent_id, enabled: item.status === "1",
+        }));
+        agentList.error = "";
+      } catch (error) {
+        agentList.tenant = current;
+        agentList.items = [];
+        agentList.error = error.message || "暂时无法读取智能体列表。";
+      }
+    }
+
+    function render() {
+      const previous = sessionKey();
+      if (tenant !== currentTenant()) {
+        tenant = currentTenant();
+        selectedId = "";
+      }
+      loadAgentList().then(() => {
+        if (!isActive()) return;
+        const agents = agentList.items;
+        catalogError = agentList.error;
+        agent = agents.find(item => item.id === selectedId && item.enabled) || agents.find(item => item.enabled) || null;
+        selectedId = agent?.id || "";
+        const options = agents.map(item => `<option value="${escAttr(item.id)}" ${item.enabled ? "" : "disabled"}>${esc(item.name)}${item.enabled ? "" : "（停用）"}</option>`);
+        if (!agent) options.unshift('<option value="">暂无启用的智能体</option>');
+        selector.innerHTML = options.join("");
+        selector.value = selectedId;
+        selector.disabled = !agent;
+        meta.textContent = agent ? `${agent.id} · ${agent.model_id || "默认对话模型"}` : "";
+        meta.hidden = !agent;
+        if (previous !== sessionKey()) input.value = "";
+        renderMessages();
+      });
+    }
+
+    function updateComposer() {
+      const session = currentSession();
+      const pending = Boolean(session?.pending);
+      input.disabled = !agent;
+      send.disabled = input.disabled || pending || !input.value.trim();
+      send.textContent = pending ? "等待回复" : "发送";
+      reset.disabled = !agent || !session?.turns.length;
+    }
+
+    function renderMessages() {
+      const session = currentSession();
+      if (!agent) {
+        log.innerHTML = `<div class="agent-test-empty"><strong>${esc(catalogError || "暂无可测试的智能体")}</strong>
+          <button type="button" class="secondary small" data-agent-test-manage>打开智能体管理</button></div>`;
+      } else if (!session?.turns.length) {
+        log.innerHTML = '<div class="agent-test-empty"><strong>发送第一条测试消息</strong><p class="hint">回复将显示在这里。</p></div>';
+      } else {
+        log.innerHTML = session.turns.map((turn, index) => {
+          const waiting = session.pending && index === session.turns.length - 1;
+          return `<div class="msg-item user"><div class="who">你</div><div class="text">${esc(turn.question)}</div></div>
+            <div class="msg-item ai"><div class="who">${esc(agent.name)}</div>
+              <div class="text" ${waiting ? "data-agent-test-reply" : ""}>${esc(turn.answer || (waiting ? "正在等待回复…" : ""))}</div>
+              ${turn.error ? `<p class="agent-test-error" role="alert">${esc(turn.error)}</p>` : ""}
+            </div>`;
+        }).join("");
+      }
+      log.scrollTop = log.scrollHeight;
+      updateComposer();
+    }
+
+    function reportedError(body, fallback) {
+      const message = body?.msg || body?.message || body?.detail;
+      return typeof message === "string" && message.trim() ? message : fallback;
+    }
+
+    async function readStream(response, onAnswer) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let answer = "";
+      let buffer = "";
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = events.pop();
+          if (done && buffer.trim()) events.push(buffer);
+          for (const event of events) {
+            const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
+              .map(line => line.slice(5).trimStart()).join("\n");
+            if (!data) continue;
+            if (data === "[DONE]") return answer;
+            const payload = JSON.parse(data);
+            if (payload?.code && payload.code !== 0) throw new Error(reportedError(payload, "智能体回复中断。"));
+            if (payload?.data === true) return answer;
+            if (typeof payload?.data?.answer === "string" && !payload.data.is_step_prompt) {
+              answer = payload.data.answer;
+              onAnswer(answer);
+            }
+          }
+          if (done) return answer;
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+        reader.releaseLock();
+      }
+    }
+
+    async function requestReply(agentId, requestTenant, session, messages, signal, onAnswer) {
+      const response = await fetch(`${agentApi}/v1/internal/agents/${encodeURIComponent(agentId)}/chat`, {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          ...(state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {}),
+        },
+        body: JSON.stringify({ tenant_id: requestTenant, conversation_id: session.id, messages }),
+      });
+      if (response.ok && response.headers.get("content-type")?.includes("text/event-stream")) {
+        return readStream(response, onAnswer);
+      }
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        const fallback = response.status === 404 ? "智能体对话接口或所选智能体暂不可用。" : `对话请求失败（HTTP ${response.status}）。`;
+        throw new Error(reportedError(payload, fallback));
+      }
+      if (payload?.code !== 0 || typeof payload?.data?.answer !== "string") {
+        throw new Error(reportedError(payload, "后端未返回可显示的智能体回复。"));
+      }
+      return payload.data.answer;
+    }
+
+    async function submit(event) {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!agent || !question || currentSession()?.pending) return;
+      let session = currentSession();
+      if (!session) {
+        session = { id: newCatalogId("conv"), turns: [], pending: null };
+        sessions.set(sessionKey(), session);
+      }
+      const messages = session.turns.filter(turn => turn.complete).flatMap(turn => [
+        { role: "user", content: turn.question }, { role: "assistant", content: turn.answer },
+      ]);
+      messages.push({ role: "user", content: question });
+      const turn = { question, answer: "", error: "", complete: false };
+      const controller = new AbortController();
+      session.turns.push(turn);
+      session.pending = controller;
+      input.value = "";
+      renderMessages();
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
+        turn.answer = await requestReply(agent.id, tenant, session, messages, signal, answer => {
+          turn.answer = answer;
+          if (!isActive() || currentSession() !== session) return;
+          const output = log.querySelector("[data-agent-test-reply]");
+          if (output) output.textContent = answer;
+          log.scrollTop = log.scrollHeight;
+        });
+        if (!turn.answer.trim()) throw new Error("智能体没有返回消息。");
+        turn.complete = true;
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          turn.error = error.name === "TimeoutError" ? "等待智能体回复超时。"
+            : error instanceof TypeError ? "无法连接智能体对话接口，请检查后端服务。"
+            : error.message || "测试请求失败。";
+        }
+      } finally {
+        session.pending = null;
+        if (isActive() && currentSession() === session) renderMessages();
+      }
+    }
+
+    selector.addEventListener("change", () => { selectedId = selector.value; input.value = ""; render(); });
+    reset.addEventListener("click", () => {
+      currentSession()?.pending?.abort();
+      sessions.delete(sessionKey());
+      input.value = "";
+      renderMessages();
+      if (!input.disabled) input.focus();
+    });
+    log.addEventListener("click", event => {
+      if (event.target.closest("[data-agent-test-manage]")) switchTab("agentStudio");
+    });
+    input.addEventListener("input", updateComposer);
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!send.disabled) testForm.requestSubmit();
+    });
+    testForm.addEventListener("submit", submit);
+    return {
+      isActive,
+      render,
+      open(id) {
+        tenant = currentTenant();
+        selectedId = id;
+        input.value = "";
+        switchTab("agentTest");
+      },
+    };
+  }
+
+  const agentTest = setupAgentTest();
+  window.mvpCatalog = { activate, refresh };
+})();
 </script>
 </body>
 </html>

@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 # 2. 第三方库
 from django.conf import settings
 from django.core.cache import cache
@@ -23,6 +25,7 @@ class CacheManager:
 
     缓存键约定：
     - ``assistant:config:{assistant_key}`` — 助理配置（含嵌入的提示词）
+    - ``agent:config:{tenant_id}:{agent_id}`` — Agent 配置及工具、Skill 绑定
     - ``prompt:{config_key}``             — 独立提示词缓存
     - ``prompt:citation``                 — 引用提示词专用键
 
@@ -33,6 +36,7 @@ class CacheManager:
 
     # ── 缓存键前缀 ──
     ASSISTANT_CONFIG_PREFIX = "assistant:config:"
+    AGENT_CONFIG_PREFIX = "agent:config:"
     PROMPT_PREFIX = "prompt:"
     CITATION_PROMPT_KEY = "prompt:citation"
 
@@ -101,6 +105,64 @@ class CacheManager:
             cls.delete_pattern(f"{cls.ASSISTANT_CONFIG_PREFIX}*")
             logger.info("全部助理配置缓存已清除")
 
+    @classmethod
+    def _agent_config_key(cls, tenant_id: str, agent_id: str) -> str:
+        # 编码分隔符，避免不同租户和 Agent ID 组合产生相同缓存键。
+        return f"{cls.AGENT_CONFIG_PREFIX}{quote(tenant_id, safe='')}:{quote(agent_id, safe='')}"
+
+    @classmethod
+    def get_agent_config(cls, tenant_id: str, agent_id: str) -> dict | None:
+        """读取单个 Agent 的配置快照，供后续智能体组装使用。"""
+        return cls.get(cls._agent_config_key(tenant_id, agent_id))
+
+    @classmethod
+    def set_agent_config(cls, tenant_id: str, agent_id: str, config: dict) -> bool:
+        """保存完整配置，过期策略与已有助手配置一致。"""
+        key = cls._agent_config_key(tenant_id, agent_id)
+        try:
+            return cache.set(key, config, timeout=settings.CONFIG_CACHE_TTL) is not False
+        except Exception:
+            logger.exception("Agent 配置缓存写入失败 key={}", key)
+            return False
+
+    @classmethod
+    def invalidate_agent_config(cls, tenant_id: str, agent_id: str) -> None:
+        """移除指定租户下的单个 Agent 配置。"""
+        cls.delete(cls._agent_config_key(tenant_id, agent_id))
+
+    @classmethod
+    def invalidate_agent_configs(cls) -> None:
+        """清理全部 Agent 配置，用于启动和全量刷新。"""
+        cls.delete_pattern(f"{cls.AGENT_CONFIG_PREFIX}*")
+
+    @classmethod
+    def prewarm_agent_configs(cls) -> None:
+        """将全部租户的 Agent 配置和关联资源批量预热。"""
+        from agents.configuration.snapshots import iter_agent_configs
+
+        logger.info(
+            "开始预热 Agent 配置 backend={} ttl={}",
+            settings.CACHES["default"]["BACKEND"], settings.CONFIG_CACHE_TTL,
+        )
+        cls.invalidate_agent_configs()
+        succeeded = 0
+        failed = 0
+        for config in iter_agent_configs():
+            tenant_id, agent_id = config["tenant_id"], config["agent_id"]
+            if cls.set_agent_config(tenant_id, agent_id, config):
+                succeeded += 1
+                logger.info(
+                    "Agent 配置已缓存 tenant_id={} agent_id={} name={} status={} model_id={} "
+                    "kb_id={} kb_status={} tools={} skills={} key={}",
+                    tenant_id, agent_id, config["name"], config["status"], config["model_id"],
+                    config["kb_id"], config["kb_status"], len(config["tools"]), len(config["skills"]),
+                    cls._agent_config_key(tenant_id, agent_id),
+                )
+            else:
+                failed += 1
+                logger.warning("Agent 配置预热写入失败 tenant_id={} agent_id={}", tenant_id, agent_id)
+        logger.info("Agent 配置预热结束 succeeded={} failed={}", succeeded, failed)
+
     # ────────────────────── 提示词缓存 ──────────────────────────
 
     @classmethod
@@ -158,7 +220,7 @@ class CacheManager:
 
     @classmethod
     def invalidate_all_related(cls) -> None:
-        """清除所有助理 + 提示词 + LLM + 意图缓存并重新预热（全量刷新用）。"""
+        """清除所有助理、Agent、提示词、LLM 和意图缓存并重新预热。"""
         cls.invalidate_prompt()  # 含助理缓存级联清除
         cls.invalidate_citation_prompt()
 
@@ -219,6 +281,11 @@ class CacheManager:
             cls._prewarm_assistant_configs()
         except Exception:
             logger.info("助理配置缓存预热失败，将在首次请求时按需加载")
+
+        try:
+            cls.prewarm_agent_configs()
+        except Exception:
+            logger.exception("Agent 配置缓存预热失败，可在读取配置时从数据库加载")
 
         try:
             cls._prewarm_citation_prompt()

@@ -8,6 +8,7 @@ import json
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from typing import Any
 
@@ -24,6 +25,7 @@ from __001__rag.llm.base import ChatMessage
 from __001__rag.llm.service import LLMService
 from __001__rag.models import Conversation, Knowledgebase, PromptConfig, RetrievalMethod
 from __001__rag.retrieval.hybrid import HybridRetriever
+from __001__rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
 from __001__rag.retrieval.utils.query_enhance import _enhance_query
 from __001__rag.utils import format_datetime
 
@@ -38,6 +40,7 @@ def chunks_format(reference: dict) -> list[dict]:
         {
             "id": _get_value(chunk, "chunk_id", "id"),
             "content": _get_value(chunk, "content", "content_with_weight"),
+            "content_highlight": chunk.get("content_highlight", ""),
             "document_id": _get_value(chunk, "doc_id", "document_id"),
             "document_name": _get_value(chunk, "docnm_kwd", "document_name"),
             "dataset_id": _get_value(chunk, "kb_id", "dataset_id"),
@@ -427,6 +430,17 @@ def _build_doc_aggs_from_chunks(chunks: list[dict]) -> list[dict]:
     return list(agg.values())
 
 
+def _attach_highlights(chunks: list[dict], question: str) -> None:
+    """按用户原问题生成引用预览，模型上下文继续使用完整正文。"""
+    pattern = question_highlight_pattern(question)
+    for chunk in chunks:
+        fragment = highlight_excerpt(chunk.get("content_with_weight", ""), pattern)
+        if fragment:
+            chunk["content_highlight"] = fragment
+        else:
+            chunk.pop("content_highlight", None)
+
+
 def _format_retrieval_reference(search_result, doc_aggs) -> dict:
     """将检索结果格式化为 reference 字典。"""
     chunks = []
@@ -438,6 +452,7 @@ def _format_retrieval_reference(search_result, doc_aggs) -> dict:
         chunks.append({
             "chunk_id": chunk.get("id", ""),
             "content_with_weight": chunk.get("content_with_weight", ""),
+            "content_highlight": chunk.get("content_highlight", ""),
             "doc_id": chunk.get("doc_id", ""),
             "docnm_kwd": chunk.get("docnm_kwd", ""),
             "kb_id": chunk.get("kb_id", ""),
@@ -636,26 +651,14 @@ def _log_chunk_details(chunks, original_ids=None, rerank_model=None):
     logger.info("\n{}", "\n".join(output_lines))
 
 
-def _do_retrieval(
-    assistant_cfg,
-    question: str,
-    kb_ids_override: list[str] | None = None,
-    rag_mode_override: str | None = None,
-):
-    """执行知识库检索，返回 (chunks, reference_dict, doc_aggs)。"""
-    kb_ids = kb_ids_override if kb_ids_override is not None else assistant_cfg.kb_ids
-    kb = Knowledgebase.objects.filter(id=kb_ids[0]).first() if kb_ids else None
-    rag_mode = (rag_mode_override or getattr(kb, "rag_mode", None) or "text") if kb else "text"
-    if rag_mode not in {"text", "vision", "hybrid"}:
-        rag_mode = "text"
+_vision_retrieval_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="vision-retrieval")
 
-    chunks: list = []
-    doc_aggs: list = []
-    pages: list = []
 
-    if rag_mode in {"text", "hybrid"} and kb_ids:
+def _retrieve_text_chunks(assistant_cfg, question: str, kb_ids: list[str], kb):
+    started = time.monotonic()
+    try:
         enhanced_question, text_match_expr = _enhance_query(question)
-        logger.info("检索阶段开始 kb_ids={} retrieval_method={} rag_mode={}", kb_ids, assistant_cfg.retrieval_method, rag_mode)
+        logger.info("文本检索开始 kb_ids={} retrieval_method={}", kb_ids, assistant_cfg.retrieval_method)
         embedding_model_name = None
         if kb and kb.embd_id:
             embedding_model_name = kb.embd_id
@@ -680,11 +683,15 @@ def _do_retrieval(
             select_fields=select_fields,
         )
         chunks = search_result.chunks
+        # ES terms 聚合：覆盖「全部匹配文档」的分布（不受 TopN 截断影响）
         aggs = search_result.aggregations.get("docnm_kwd", [])
+        doc_aggs_es: list[dict] = []
         if isinstance(aggs, list):
-            doc_aggs = [{"doc_name": name, "count": count} for name, count in aggs]
+            doc_aggs_es = [{"doc_name": name, "count": count} for name, count in aggs]
         elif isinstance(aggs, dict):
-            doc_aggs = aggs.get("buckets", [])
+            doc_aggs_es = aggs.get("buckets", [])
+        # doc_aggs 沿用「TopN 切片汇总」语义（引用列表按实际召回块统计）
+        doc_aggs = list(doc_aggs_es)
         _enrich_chunks_with_scores(chunks, embedding, assistant_cfg.vector_similarity_weight)
         if chunks and assistant_cfg.rerank_id:
             chunks = _apply_rerank(chunks, question, assistant_cfg, assistant_cfg.top_n)
@@ -693,39 +700,80 @@ def _do_retrieval(
         doc_aggs_from_chunks = _build_doc_aggs_from_chunks(chunks)
         if doc_aggs_from_chunks:
             doc_aggs = doc_aggs_from_chunks
+        return chunks, doc_aggs, doc_aggs_es
+    finally:
+        logger.info("文本召回和重排耗时 {:.3f}s kb_ids={}", time.monotonic() - started, kb_ids)
 
-    if rag_mode in {"vision", "hybrid"} and kb is not None:
-        pages = _retrieve_vision_pages(kb, question)
 
-    if rag_mode == "vision":
-        chunks = []
+def _do_retrieval(
+    assistant_cfg,
+    question: str,
+    kb_ids_override: list[str] | None = None,
+    rag_mode_override: str | None = None,
+    *,
+    highlight_question: str | None = None,
+):
+    """执行知识库检索，返回 (chunks, reference_dict, doc_aggs)。"""
+    started = time.monotonic()
+    kb_ids = kb_ids_override if kb_ids_override is not None else assistant_cfg.kb_ids
+    kb = Knowledgebase.objects.filter(id=kb_ids[0]).first() if kb_ids else None
+    rag_mode = (rag_mode_override or getattr(kb, "rag_mode", None) or "text") if kb else "text"
+    if rag_mode not in {"text", "vision", "hybrid"}:
+        rag_mode = "text"
 
+    chunks, doc_aggs, doc_aggs_es, pages = [], [], [], []
+    vision_retrieval_ok = True
+    if rag_mode == "hybrid":
+        vision = _vision_retrieval_pool.submit(_retrieve_vision_pages, kb, question)
+        try:
+            chunks, doc_aggs, doc_aggs_es = _retrieve_text_chunks(assistant_cfg, question, kb_ids, kb)
+            pages, vision_retrieval_ok = vision.result()
+        finally:
+            vision.cancel()
+    elif rag_mode == "vision":
+        pages, vision_retrieval_ok = _retrieve_vision_pages(kb, question)
+    elif kb_ids:
+        chunks, doc_aggs, doc_aggs_es = _retrieve_text_chunks(assistant_cfg, question, kb_ids, kb)
+
+    if chunks:
+        _attach_highlights(chunks, question if highlight_question is None else highlight_question)
     reference = _format_retrieval_reference(
         type("Result", (), {"chunks": chunks, "aggregations": {}})(),
         doc_aggs,
     )
     if isinstance(reference, dict):
         reference["pages"] = pages
+        # 额外透出 ES terms 聚合原值，供前端展示「ES 聚合命中分布」
+        reference["doc_aggs_es"] = doc_aggs_es
+        # 内部缓存判定标记；在 SSE/会话保存前由 stream_completion 移除。
+        reference["_vision_retrieval_ok"] = vision_retrieval_ok
+        reference["_rag_mode"] = rag_mode
+    logger.info(
+        "召回汇总耗时 {:.3f}s mode={} chunks={} pages={}",
+        time.monotonic() - started, rag_mode, len(chunks), len(pages),
+    )
     return chunks, reference, doc_aggs
 
 
-def _retrieve_vision_pages(kb: Knowledgebase, question: str) -> list[dict]:
+def _retrieve_vision_pages(kb: Knowledgebase, question: str) -> tuple[list[dict], bool]:
+    started = time.monotonic()
     from __010__colpali.index.vision_index import get_vision_model
     from __010__colpali.paths import BYALDI_DIR
     from __010__colpali.retrieve.retriever import retrieve_documents
 
     rag = get_vision_model(kb.id, BYALDI_DIR)
+    logger.info("视觉索引准备耗时 {:.3f}s kb_id={}", time.monotonic() - started, kb.id)
     if rag is None:
-        return []
+        return [], False
     k = int(getattr(kb, "page_top_n", None) or 3)
-    pages = retrieve_documents(rag, question, kb.id, k=k)
+    pages, retrieval_ok = retrieve_documents(rag, question, kb.id, k=k, return_status=True)
     for page in pages:
         page["kind"] = "page"
         rel = page.get("image") or ""
         page["url"] = f"/media/pages/{rel}".replace("\\", "/")
         if page.get("doc_name") and not page.get("document_id"):
             page["document_id"] = page.get("doc_name")
-    return pages
+    return pages, retrieval_ok
 
 
 def _save_conversation(

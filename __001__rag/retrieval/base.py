@@ -27,6 +27,7 @@ class BaseRetriever(ABC):
         doc_ids: list[str] | None = None,
         text_match_expr: MatchTextExpr | None = None,
         select_fields: list[str] | None = None,
+        highlight: bool = False,
     ) -> SearchResult:
         """执行检索并返回标准化结果。"""
         raise NotImplementedError

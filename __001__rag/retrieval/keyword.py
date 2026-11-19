@@ -34,6 +34,7 @@ class KeywordRetriever(BaseRetriever):
         doc_ids: list[str] | None = None,
         text_match_expr: MatchTextExpr | None = None,
         select_fields: list[str] | None = None,
+        highlight: bool = False,
     ) -> SearchResult:
         if not kb_ids:
             return SearchResult(total=0, chunks=[], aggregations={})
@@ -70,5 +71,6 @@ class KeywordRetriever(BaseRetriever):
             filters=filters,
             offset=max(page - 1, 0) * size,
             limit=size,
+            highlight_fields=["content_with_weight"] if highlight else [],
             agg_fields=["docnm_kwd"],
         )

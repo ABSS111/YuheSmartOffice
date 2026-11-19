@@ -76,6 +76,7 @@ case "${1:-}" in
         # --preload: 在 master 进程中加载 Django 应用（含字典），worker 通过 fork 继承
         # 避免每个 worker 独立执行 AppConfig.ready() 导致重复加载
         exec gunicorn __000__django.wsgi:application \
+            --config python:__000__django.gunicorn_conf \
             --bind "0.0.0.0:${DJANGO_BIND_PORT:-9380}" \
             --workers "${GUNICORN_WORKERS:-4}" \
             --timeout "${GUNICORN_TIMEOUT:-120}" \

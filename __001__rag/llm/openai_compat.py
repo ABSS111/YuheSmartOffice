@@ -44,13 +44,14 @@ class OpenAICompatibleChatModel(BaseChatModel):
         try:
             response = self.client.chat.completions.create(**params)
         except OpenAIAuthError as exc:
-            raise LLMAuthError("Chat API 认证失败") from exc
+            raise LLMAuthError(f"Chat API 认证失败：{exc}") from exc
         except OpenAITimeoutError as exc:
-            raise LLMTimeoutError("Chat API 调用超时") from exc
+            raise LLMTimeoutError(f"Chat API 调用超时：{exc}") from exc
         except OpenAIRateLimitError as exc:
-            raise LLMRateLimitError("Chat API 触发限流") from exc
+            raise LLMRateLimitError(f"Chat API 触发限流：{exc}") from exc
         except OpenAIAPIError as exc:
-            raise LLMResponseError("Chat API 返回异常") from exc
+            # 把上游原始错误带出来（如 'Model not exist.' / 429 等），否则无法定位问题
+            raise LLMResponseError(f"Chat API 返回异常：{exc}") from exc
         choice = response.choices[0] if response.choices else None
         content = ""
         if choice and choice.message:

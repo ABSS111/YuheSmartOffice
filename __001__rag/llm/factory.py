@@ -22,6 +22,7 @@ from __001__rag.models import LLMFactories
 from __001__rag.utils.secrets import reveal_secret
 
 _LLM_CONFIG_CACHE_KEY_PREFIX = "llm:config:"
+_TENANT_LLM_CONFIG_CACHE_KEY_PREFIX = "llm:tenant_config:"
 
 
 def split_model_name_and_factory(model_name: str | None) -> tuple[str | None, str | None]:
@@ -39,9 +40,14 @@ def split_model_name_and_factory(model_name: str | None) -> tuple[str | None, st
     return model, factory
 
 
-def resolve_model_config(model_name: str | None, model_type: ModelType) -> ModelConfig:
+def resolve_model_config(
+    model_name: str | None, model_type: ModelType, *, tenant_id: str | None = None,
+) -> ModelConfig:
     """按 DB 优先、settings 回退的规则解析模型配置（带 Redis 缓存）。"""
     cache_key = f"{_LLM_CONFIG_CACHE_KEY_PREFIX}{model_name or ''}:{model_type}"
+    if tenant_id is not None:
+        # 租户内可配置同名模型，不能复用其他租户或全局查询产生的缓存。
+        cache_key = f"{_TENANT_LLM_CONFIG_CACHE_KEY_PREFIX}{len(tenant_id)}:{tenant_id}:{model_name or ''}:{model_type}"
 
     # 尝试从 Redis 缓存获取
     try:
@@ -54,7 +60,7 @@ def resolve_model_config(model_name: str | None, model_type: ModelType) -> Model
 
     # 缓存未命中，走原有 DB 查询逻辑
     requested_model = model_name or _default_model_name(model_type)
-    db_config = _resolve_from_db(requested_model, model_type)
+    db_config = _resolve_from_db(requested_model, model_type, tenant_id=tenant_id)
     if db_config is not None:
         config = db_config
         logger.info("加载 LLM 配置：缓存未命中，数据库加载 model={} type={}", model_name, model_type)
@@ -76,6 +82,7 @@ def invalidate_llm_config_cache() -> None:
     try:
         # django-redis 支持 delete_pattern 清除前缀匹配的键
         cache.delete_pattern(f"{_LLM_CONFIG_CACHE_KEY_PREFIX}*")
+        cache.delete_pattern(f"{_TENANT_LLM_CONFIG_CACHE_KEY_PREFIX}*")
         logger.info("LLM 配置缓存已清除")
     except Exception:
         logger.info("[DEGRADE] LLM 配置缓存清除失败")
@@ -96,10 +103,14 @@ def build_rerank_model(model_name: str | None = None) -> BaseRerankModel:
     return OpenAICompatibleRerankModel(resolve_model_config(model_name, "rerank"))
 
 
-def _resolve_from_db(model_name: str | None, model_type: ModelType) -> ModelConfig | None:
+def _resolve_from_db(
+    model_name: str | None, model_type: ModelType, *, tenant_id: str | None = None,
+) -> ModelConfig | None:
     name, factory = split_model_name_and_factory(model_name)
     try:
         llm_query = LLMModel.objects.filter(status="1", model_type__icontains=model_type)
+        if tenant_id is not None:
+            llm_query = llm_query.filter(tenant_id=tenant_id)
         if name:
             llm_query = llm_query.filter(llm_name=name)
         if factory:

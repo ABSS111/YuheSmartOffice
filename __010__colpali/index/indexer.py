@@ -1,14 +1,16 @@
 # models/indexer.py
 
 import os
-from byaldi import RAGMultiModalModel
+from pathlib import Path
+
+from __010__colpali.index.byaldi_index import VisionIndex
 from __010__colpali.index.converters import convert_docs_to_pdfs
-from __010__colpali.local_paths import get_default_indexer_model, resolve_indexer_model
+from __010__colpali.local_paths import get_default_indexer_model
 from __010__colpali.paths import get_logger
 
 logger = get_logger(__name__)
 
-def index_documents(folder_path, index_name='document_index', index_path=None, indexer_model=None):
+def index_documents(folder_path, index_name='document_index', index_path=None, indexer_model=None, *, metadata=None):
     """
     Indexes documents in the specified folder using Byaldi.
 
@@ -24,7 +26,6 @@ def index_documents(folder_path, index_name='document_index', index_path=None, i
     try:
         if indexer_model is None:
             indexer_model = get_default_indexer_model()
-        indexer_model = resolve_indexer_model(indexer_model)
         logger.info(f"Starting document indexing: {folder_path}")
         from __010__colpali.index.converters import convert_file_to_pdf
 
@@ -39,9 +40,7 @@ def index_documents(folder_path, index_name='document_index', index_path=None, i
         from __010__colpali.paths import BYALDI_DIR
 
         index_root = os.path.dirname(index_path) if index_path else BYALDI_DIR
-        RAG = RAGMultiModalModel.from_pretrained(indexer_model, index_root=index_root)
-        if RAG is None:
-            raise ValueError(f"Failed to initialize RAGMultiModalModel with model {indexer_model}")
+        RAG = VisionIndex(indexer_model, Path(index_root))
         logger.info(f"RAG model initialized with {indexer_model}.")
 
         # Index the documents in the folder
@@ -49,12 +48,13 @@ def index_documents(folder_path, index_name='document_index', index_path=None, i
             input_path=folder_path,
             index_name=index_name,
             store_collection_with_index=True,
-            overwrite=True
+            overwrite=True,
+            metadata=[metadata] if metadata is not None else None,
         )
 
         logger.info(f"Indexing completed. Index saved at '{index_path}'.")
 
         return RAG
     except Exception as e:
-        logger.error(f"Error during indexing: {str(e)}", exc_info=True)
+        logger.opt(exception=True).error(f"Error during indexing: {str(e)}")
         raise

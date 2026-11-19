@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>YF Vision RAG 多模态知识库系统架构图</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1680px;background:#fff;font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Segoe UI",sans-serif;color:#0f172a;padding:30px 32px 36px;-webkit-font-smoothing:antialiased}
+.hd{text-align:center;margin-bottom:20px;position:relative}
+.hd .ttl{display:flex;align-items:center;justify-content:center;gap:14px}
+.hd .ln{flex:1;max-width:150px;height:2px;background:linear-gradient(90deg,transparent,#93c5fd);position:relative}
+.hd .ln.r{background:linear-gradient(90deg,#93c5fd,transparent)}
+.hd .ln:after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:#2563eb}
+.hd .ln.l:after{right:0}
+.hd .ln.r:after{left:0}
+h1{font-size:31px;letter-spacing:1.5px;font-weight:800;color:#12306b;white-space:nowrap}
+.sub{margin-top:9px;font-size:13px;color:#6b7f9e;letter-spacing:.6px}
+.row{display:flex;align-items:stretch;gap:11px;margin-bottom:11px}
+.side{width:116px;flex:0 0 116px;border-radius:11px;background:linear-gradient(160deg,#3b82f6,#1d4ed8 55%,#1739a5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 6px;box-shadow:0 6px 18px rgba(29,78,216,.24)}
+.side b{font-size:15.5px;letter-spacing:.6px;text-align:center;line-height:1.3}
+.side span{font-size:10.5px;opacity:.8;margin-top:4px;text-align:center;line-height:1.3}
+.body{flex:1;background:linear-gradient(180deg,#f7fbff,#eaf3ff);border:1px solid #d3e4fb;border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.grid{display:grid;gap:8px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}.g7{grid-template-columns:repeat(7,1fr)}
+.card{background:#fff;border:1px solid #e0eafa;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:9px;box-shadow:0 2px 6px rgba(16,42,86,.05)}
+.ic{width:29px;height:29px;flex:0 0 29px;border-radius:7px;background:linear-gradient(145deg,#eef5ff,#dae8ff);color:#2563eb;display:flex;align-items:center;justify-content:center}
+.ic svg{width:16px;height:16px}
+.ct{min-width:0}
+.ct b{display:block;font-size:12.5px;color:#0f172a;line-height:1.35;font-weight:700}
+.ct i{display:block;font-style:normal;font-size:10.3px;color:#8595ad;line-height:1.35;margin-top:1px}
+.sg{background:rgba(255,255,255,.78);border:1px solid #d9e7fb;border-radius:9px;padding:9px 10px}
+.sg h4{margin:0 0 7px;font-size:12px;color:#1d4ed8;display:flex;align-items:center;gap:6px;font-weight:700}
+.sg h4 svg{width:14px;height:14px}
+.sg h4 .tag{margin-left:auto;font-size:9.8px;color:#7d8ea8;font-weight:500;background:#eef5ff;border:1px solid #dbeafe;border-radius:20px;padding:1px 8px;font-family:Consolas,monospace}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#fff;border:1px solid #dae7f7;border-radius:16px;padding:4px 11px;font-size:11px;color:#334155;display:inline-flex;align-items:center;gap:5px;box-shadow:0 1px 3px rgba(16,42,86,.04)}
+.chip svg{width:12px;height:12px;color:#3b82f6;flex:0 0 12px}
+.chip b{color:#1d4ed8;font-weight:600}
+.chip code{font-family:Consolas,monospace;font-size:9.8px;color:#94a3b8;background:#f5f9ff;border-radius:4px;padding:0 4px}
+.flowline{display:flex;align-items:center;flex-wrap:wrap;gap:0}
+.step{background:#fff;border:1px solid #d5e5fb;border-radius:7px;padding:7px 10px;font-size:11px;color:#1e293b;display:flex;align-items:center;gap:6px;box-shadow:0 2px 5px rgba(16,42,86,.05)}
+.step .n{width:15px;height:15px;border-radius:50%;background:#2563eb;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 15px}
+.step.v .n{background:#0ea5e9}
+.arrow{align-self:center;color:#8ec5fb;font-size:14px;padding:0 7px;font-weight:700}
+.flowtitle{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#1d4ed8;font-weight:700;margin-bottom:7px}
+.flowtitle .k{background:#1d4ed8;color:#fff;border-radius:4px;padding:1px 7px;font-size:10px;letter-spacing:.5px}
+.val{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.vb{background:linear-gradient(180deg,#fff,#f6faff);border:1px solid #d9e7fb;border-radius:9px;padding:12px 9px;text-align:center}
+.vb .ic{width:38px;height:38px;margin:0 auto;border-radius:10px;background:linear-gradient(145deg,#eaf2ff,#d5e6ff);color:#1d4ed8}
+.vb .ic svg{width:20px;height:20px}
+.vb b{display:block;font-size:12.5px;margin-top:7px;color:#0f172a;font-weight:700}
+.vb i{display:block;font-style:normal;font-size:10.3px;color:#8595ad;margin-top:4px;line-height:1.5}
+.flowline + .flowline{margin-top:9px;padding-left:26px;position:relative}
+.flowline + .flowline:before{content:"";position:absolute;left:9px;top:-9px;bottom:50%;width:9px;border-left:2px dotted #a9cdf7;border-bottom:2px dotted #a9cdf7;border-bottom-left-radius:8px}
+.flowline + .flowline .cont{position:absolute;left:0;top:50%;transform:translateY(-50%);width:19px;height:19px;border-radius:50%;background:#e8f2ff;color:#2563eb;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;border:1px solid #cfe3fb}
+
+.blwrap{background:linear-gradient(135deg,#f4f8ff,#e9f1fe);border:1.5px solid #bcd8fb;border-radius:12px;padding:14px 16px 14px}
+.blhead{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.blhead .bh{background:linear-gradient(160deg,#3b82f6,#1d4ed8);color:#fff;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:6px;letter-spacing:.6px}
+.blhead .bt{font-size:14px;font-weight:700;color:#12306b}
+.blhead .bs{font-size:10.5px;color:#8296b3;margin-left:auto;font-family:Consolas,monospace}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:15px}
+.stage{position:relative;background:#fff;border:1px solid #d8e7fb;border-radius:10px;padding:11px 12px 12px;box-shadow:0 3px 10px rgba(16,42,86,.07)}
+.stage:after{content:"\203A";position:absolute;right:-15px;top:20px;width:25px;height:25px;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);color:#fff;font-size:17px;line-height:22px;text-align:center;z-index:4;box-shadow:0 2px 7px rgba(29,78,216,.32)}
+.stage:last-child:after{display:none}
+.shead{display:flex;align-items:center;gap:7px;padding-bottom:8px;border-bottom:1px dashed #dbe8fb;margin-bottom:9px}
+.shead .sn{width:20px;height:20px;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 20px}
+.shead b{font-size:12.8px;color:#0f172a;font-weight:700;letter-spacing:.2px}
+.shead .up{margin-left:auto;font-size:12px;color:#8ec5fb;font-weight:700;line-height:1}
+.slist{list-style:none;display:flex;flex-direction:column;gap:6px}
+.slist li{font-size:10.5px;color:#4b5b73;line-height:1.45;padding-left:12px;position:relative}
+.slist li:before{content:"";position:absolute;left:0;top:5.5px;width:5px;height:5px;border-radius:50%;background:#93c5fd}
+.slist li b{color:#1d4ed8;font-weight:700}
+.slist li code{font-family:Consolas,monospace;font-size:9.5px;color:#7c8ba1;background:#f3f8ff;border-radius:3px;padding:0 3px}
+.loopbar{margin-top:13px;display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#e6f1ff,#f6faff);border:1px dashed #b3d2f7;border-radius:9px;padding:9px 13px}
+.loopbar .li{width:25px;height:25px;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 25px}
+.loopbar b{font-size:11.8px;color:#12306b;white-space:nowrap}
+.loopbar span{font-size:10.6px;color:#5b6d87;line-height:1.45}
+.foot{margin-top:14px;text-align:center;font-size:10.5px;color:#9aa8bd}
+</style>
+</head>
+<body>
+<svg style="display:none">
+<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+<symbol id="i-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 6l2 2M14.5 8.5l2 2"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.2 9.5 4 4 0 0 0 7 19z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+<symbol id="i-robot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1.4"/><path d="M8 13h.01M16 13h.01M9 17h6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 3-4 3 3 5-7"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="6" height="5" rx="1"/><rect x="16" y="14" width="6" height="5" rx="1"/><path d="M8 7.5h5a3 3 0 0 1 3 3V16"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1"/><rect x="3" y="16" width="18" height="5" rx="1"/><path d="M6 8v8"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+<symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15 9 12a11 11 0 0 1 2-6c1.7-2.4 4-4 8-5 0 4-1 7-3 9-2 2-4 3-4 3z"/><path d="M9 12H5l-2 4 4-1"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.3 6.4L21 10l-6.7 1.6L12 18l-2.3-6.4L3 10l6.7-1.6z"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10"/><path d="M12 6 4 9l3 5 5-8zM12 6l8 3-3 5-5-8z"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+</svg>
+<header class="hd">
+  <div class="ttl">
+    <div class="ln l"></div>
+    <h1>YF Vision RAG · 多模态知识库系统架构图</h1>
+    <div class="ln r"></div>
+  </div>
+  <p class="sub">Django + Celery + ColPali 驱动的企业级多模态 RAG 平台 · 文本 RAG / 视觉 RAG / 混合 RAG 三模式一体</p>
+</header>
+
+<!-- ===================== 访问层 ===================== -->
+<div class="row">
+  <div class="side"><b>访问层</b><span>Clients</span></div>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><span class="ic"><svg><use href="#i-monitor"/></svg></span><div class="ct"><b>管理控制台</b><i>单页工作台 SPA · 22 功能页签</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-code"/></svg></span><div class="ct"><b>OpenAPI 文档</b><i>Swagger UI · drf-spectacular</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-globe"/></svg></span><div class="ct"><b>REST 接入</b><i>/v1/** 统一 REST 契约</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-image"/></svg></span><div class="ct"><b>页图预览服务</b><i>/media/pages/** 页图静态托管</i></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 网关层 ===================== -->
+<div class="row">
+  <div class="side"><b>接入网关层</b><span>Gateway</span></div>
+  <div class="body">
+    <div class="grid g5">
+      <div class="card"><span class="ic"><svg><use href="#i-flow"/></svg></span><div class="ct"><b>路由分发</b><i>urls.py · 17 组路由</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-users"/></svg></span><div class="ct"><b>租户上下文</b><i>TenantAuthContextMiddleware</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-activity"/></svg></span><div class="ct"><b>链路追踪</b><i>trace_id 注入 · 耗时日志</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-key"/></svg></span><div class="ct"><b>认证鉴权</b><i>__015__auth · Bearer Token</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-shield"/></svg></span><div class="ct"><b>跨域与安全</b><i>CORS · XFrame · 统一异常</i></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Web 接口层 ===================== -->
+<div class="row">
+  <div class="side"><b>Web 接口层</b><span>DRF ViewSet</span></div>
+  <div class="body">
+    <div class="grid g6">
+      <div class="card"><span class="ic"><svg><use href="#i-book"/></svg></span><div class="ct"><b>知识库</b><i>__002__kb · ACL</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-doc"/></svg></span><div class="ct"><b>文档管理</b><i>__003__document</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-layers"/></svg></span><div class="ct"><b>切片管理</b><i>__004__chunker</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-robot"/></svg></span><div class="ct"><b>会话问答</b><i>__005__conversation</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cog"/></svg></span><div class="ct"><b>模型管理</b><i>__006__llm</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-filter"/></svg></span><div class="ct"><b>检索策略配置</b><i>__007__rag_conf</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-target"/></svg></span><div class="ct"><b>意图类型</b><i>__008__intention_type</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-book"/></svg></span><div class="ct"><b>实体词典</b><i>__009__ner_dict</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-users"/></svg></span><div class="ct"><b>租户用户</b><i>__012__tenant</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-pulse"/></svg></span><div class="ct"><b>运维治理</b><i>__013__ops</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-clipboard"/></svg></span><div class="ct"><b>评测中心</b><i>__014__evaluation</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cloud"/></svg></span><div class="ct"><b>OpenAPI Schema</b><i>/api/schema/ 自动生成</i></div></div>
+    </div>
+  </div>
+</div>
+<!-- ===================== 业务服务层 ===================== -->
+<div class="row">
+  <div class="side"><b>业务服务层</b><span>__001__rag<br>Core Domain</span></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="sg">
+        <h4><svg><use href="#i-robot"/></svg>编排与路由层<span class="tag">assistant / intent</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-cog"/></svg><b>AssistantService</b> 助理配置门面</span>
+          <span class="chip"><svg><use href="#i-target"/></svg><b>IntentService</b> @前缀 / LLM 分类</span>
+          <span class="chip"><svg><use href="#i-filter"/></svg><b>_enhance_query</b> 同义词·IDF·细粒度分词</span>
+          <span class="chip"><svg><use href="#i-rocket"/></svg><b>投机检索</b> Speculative Retrieval</span>
+          <span class="chip"><svg><use href="#i-activity"/></svg><b>StepTracker</b> 步骤可视化</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-search"/></svg>检索与重排层<span class="tag">retrieval / search</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>HybridRetriever</b> BM25+向量 weighted_sum</span>
+          <span class="chip"><svg><use href="#i-cube"/></svg><b>VectorRetriever</b> 纯向量 KNN</span>
+          <span class="chip"><svg><use href="#i-book"/></svg><b>KeywordRetriever</b> 全文匹配</span>
+          <span class="chip"><svg><use href="#i-scale"/></svg><b>Rerank</b> 重排 Top-N</span>
+          <span class="chip"><svg><use href="#i-db"/></svg><b>ESService</b> 统一查询构建</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-doc"/></svg>解析与切分层<span class="tag">parse / chunk</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-flow"/></svg><b>ParserFactory</b> Naive/MinerU/OCRFlux</span>
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>ChunkFactory</b> Markdown/QA/Table/Paper/Book</span>
+          <span class="chip"><svg><use href="#i-spark"/></svg><b>KeywordExtractor</b> LLM 关键词</span>
+          <span class="chip"><svg><use href="#i-target"/></svg><b>QuestionGenerator</b> 假设问题</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-cpu"/></svg>模型调用层<span class="tag">llm / openai_compat</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-cloud"/></svg><b>LLMService</b> chat/stream/embed/rerank</span>
+          <span class="chip"><svg><use href="#i-cog"/></svg><b>build_chat_model</b> DB优先·settings兜底</span>
+          <span class="chip"><svg><use href="#i-cube"/></svg><b>EmbeddingModel</b> 稠密向量</span>
+          <span class="chip"><svg><use href="#i-key"/></svg><b>API Key 保护</b> signing 签名 + 轮换日志</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-stack"/></svg>NLP 语义层<span class="tag">nlp</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>分词器</b> 简繁转换·细粒度切分</span>
+          <span class="chip"><svg><use href="#i-scale"/></svg><b>同义词词典</b> Synonym Dealer</span>
+          <span class="chip"><svg><use href="#i-chart"/></svg><b>词权重</b> IDF TermWeight</span>
+          <span class="chip"><svg><use href="#i-db"/></svg><b>Trie 缓存</b> marisa-trie + Redis</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-db"/></svg>存储与缓存层<span class="tag">storage / cache</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-cloud"/></svg><b>MinIO</b> 原始文件对象存储</span>
+          <span class="chip"><svg><use href="#i-db"/></svg><b>Redis</b> 缓存·分布式锁</span>
+          <span class="chip"><svg><use href="#i-pulse"/></svg><b>CacheManager</b> 配置缓存失效</span>
+          <span class="chip"><svg><use href="#i-shield"/></svg><b>SecretBox</b> 敏感信息保护</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-flow"/></svg>异步任务层<span class="tag">celery / task</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-doc"/></svg><b>parse_document</b> Chord 主编排</span>
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>process_chunk_and_index</b> 切片并行</span>
+          <span class="chip"><svg><use href="#i-check"/></svg><b>finalize_document</b> 结果汇总</span>
+          <span class="chip"><svg><use href="#i-chart"/></svg><b>UsageLog</b> 用量与成本</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-pulse"/></svg>引用与后处理层<span class="tag">conversation / utils</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-target"/></svg><b>引用装饰</b> ##n$$ → [ID:n]</span>
+          <span class="chip"><svg><use href="#i-brain"/></svg><b>think 分离</b> 推理链剥离</span>
+          <span class="chip"><svg><use href="#i-filter"/></svg><b>Token 预算截断</b> tiktoken</span>
+          <span class="chip"><svg><use href="#i-clock"/></svg><b>记忆轮次</b> 多轮上下文</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<svg style="display:none">
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A3.5 3.5 0 0 0 6 5.5 3.5 3.5 0 0 0 4.5 12 3.5 3.5 0 0 0 7 18.6 3.5 3.5 0 0 0 12 22V2z"/><path d="M14.5 2A3.5 3.5 0 0 1 18 5.5a3.5 3.5 0 0 1 1.5 6.5 3.5 3.5 0 0 1-2.5 6.6A3.5 3.5 0 0 1 12 22"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4-4 5-4 9a4 4 0 0 0 8 0c0-2-1-3-1-5 2 1.5 3 3.5 3 5.5A6 6 0 0 1 12 22a7 7 0 0 1-7-7c0-5 4-8 7-13z"/></symbol>
+</svg>
+
+<!-- ===================== 多模态视觉层 ===================== -->
+<div class="row">
+  <div class="side"><b>多模态视觉层</b><span>__010__colpali<br>Vision RAG</span></div>
+  <div class="body">
+    <div class="grid g4">
+      <div class="sg">
+        <h4><svg><use href="#i-doc"/></svg>① 页图构建<span class="tag">index/converters</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-flow"/></svg><b>convert_file_to_pdf</b> 文档转 PDF</span>
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>count_pages</b> 页数统计</span>
+          <span class="chip"><svg><use href="#i-image"/></svg><b>PDF→PNG</b> 页级切图</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-cube"/></svg>② 视觉建索<span class="tag">index/vision_index</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-cpu"/></svg><b>Byaldi</b> RAGMultiModalModel</span>
+          <span class="chip"><svg><use href="#i-db"/></svg><b>index_documents</b> 按 KB 隔离</span>
+          <span class="chip"><svg><use href="#i-layers"/></svg><b>add/rebuild/drop</b> 索引生命周期</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-search"/></svg>③ 视觉检索<span class="tag">retrieve/retriever</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-target"/></svg><b>model.search</b> 以图搜图</span>
+          <span class="chip"><svg><use href="#i-image"/></svg><b>base64→PNG</b> 会话级落盘</span>
+          <span class="chip"><svg><use href="#i-book"/></svg><b>page_no / doc_name</b> 溯源元数据</span>
+        </div>
+      </div>
+      <div class="sg">
+        <h4><svg><use href="#i-robot"/></svg>④ 视觉生成<span class="tag">generate/responder</span></h4>
+        <div class="chips">
+          <span class="chip"><svg><use href="#i-cloud"/></svg><b>DashScope Qwen-VL</b> 云端多图</span>
+          <span class="chip"><svg><use href="#i-cpu"/></svg><b>Gemini / Llama-Vision</b></span>
+          <span class="chip"><svg><use href="#i-cube"/></svg><b>Pixtral / Molmo / Groq</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 模型层 ===================== -->
+<div class="row">
+  <div class="side"><b>模型层</b><span>Model Layer</span></div>
+  <div class="body">
+    <div class="grid g6">
+      <div class="card"><span class="ic"><svg><use href="#i-robot"/></svg></span><div class="ct"><b>LLM 对话</b><i>OpenAI 兼容协议</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-eye"/></svg></span><div class="ct"><b>VLM 视觉理解</b><i>页图问答多模态</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cube"/></svg></span><div class="ct"><b>Embedding</b><i>稠密向量编码</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-scale"/></svg></span><div class="ct"><b>Rerank</b><i>相关性精排</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-doc"/></svg></span><div class="ct"><b>OCR / Parser</b><i>MinerU · OCRFlux</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-image"/></svg></span><div class="ct"><b>ColPali 编码</b><i>Byaldi 多模态向量</i></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 数据层 ===================== -->
+<div class="row">
+  <div class="side"><b>数据层</b><span>Data Layer</span></div>
+  <div class="body">
+    <div class="grid g6">
+      <div class="card"><span class="ic"><svg><use href="#i-db"/></svg></span><div class="ct"><b>MySQL</b><i>yf_vision_rag 业务主库</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-search"/></svg></span><div class="ct"><b>Elasticsearch</b><i>ragflow_{kb_id} 混合索引</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-pulse"/></svg></span><div class="ct"><b>Redis</b><i>缓存 · 锁 · Trie</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cloud"/></svg></span><div class="ct"><b>MinIO</b><i>原始文件对象存储</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-globe"/></svg></span><div class="ct"><b>本地文件系统</b><i>data/ 页图 PNG 落盘</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-image"/></svg></span><div class="ct"><b>Byaldi 索引</b><i>data/byaldi 页图向量</i></div></div>
+    </div>
+  </div>
+</div>
+<!-- ===================== 基础设施层 ===================== -->
+<div class="row">
+  <div class="side"><b>基础设施层</b><span>Infrastructure</span></div>
+  <div class="body">
+    <div class="grid g6">
+      <div class="card"><span class="ic"><svg><use href="#i-flow"/></svg></span><div class="ct"><b>Celery default</b><i>解析/切片并行队列</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-eye"/></svg></span><div class="ct"><b>Celery vision</b><i>ColPali 独占 solo 池</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-db"/></svg></span><div class="ct"><b>Redis Broker</b><i>任务投递与结果回传</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cpu"/></svg></span><div class="ct"><b>Gunicorn</b><i>WSGI 并发服务</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-cube"/></svg></span><div class="ct"><b>Docker Compose</b><i>django + celery + infra</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-globe"/></svg></span><div class="ct"><b>模型卷挂载</b><i>NLTK · MacBERT</i></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 运维保障层 ===================== -->
+<div class="row">
+  <div class="side"><b>运维保障层</b><span>Ops &amp; Governance</span></div>
+  <div class="body">
+    <div class="grid g6">
+      <div class="card"><span class="ic"><svg><use href="#i-chart"/></svg></span><div class="ct"><b>用量统计</b><i>按租户/用户/模型</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-db"/></svg></span><div class="ct"><b>成本分析</b><i>Token 消耗与费用</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-clipboard"/></svg></span><div class="ct"><b>审计日志</b><i>AuditLog 全链路留痕</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-target"/></svg></span><div class="ct"><b>质量看板</b><i>反馈与命中质量</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-pulse"/></svg></span><div class="ct"><b>健康检查</b><i>ES/Redis/MinIO 探活</i></div></div>
+      <div class="card"><span class="ic"><svg><use href="#i-shield"/></svg></span><div class="ct"><b>内容安全</b><i>safety_check · 告警</i></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 核心链路 ===================== -->
+<div class="row">
+  <div class="side"><b>核心链路</b><span>Data Flow</span></div>
+  <div class="body">
+    <div class="sg">
+      <div class="flowtitle"><span class="k">离线 · 文档入库与索引</span></div>
+      <div class="flowline">
+        <span class="step"><span class="n">1</span>上传文档</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">2</span>MinIO 落盘</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">3</span>Celery 解析 MinerU/OCRFlux → Markdown</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">4</span>策略化切分 ChunkFactory</span>
+      </div>
+      <div class="flowline"><span class="cont">↳</span>
+        <span class="step"><span class="n">5</span>关键词 + 假设问题 + 向量增强</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">6</span>写入 ES ragflow_{kb_id}</span><span class="arrow">▶</span>
+        <span class="step v"><span class="n">7</span>ColPali 页图建索 Byaldi</span><span class="arrow">▶</span>
+        <span class="step v"><span class="n">8</span>状态 DONE · 页数回写</span>
+      </div>
+    </div>
+    <div class="sg">
+      <div class="flowtitle"><span class="k">在线 · 多模态问答</span></div>
+      <div class="flowline">
+        <span class="step"><span class="n">1</span>用户提问</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">2</span>意图识别 + 查询改写</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">3</span>并行：文本混合检索 ∥ 视觉页图检索</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">4</span>Rerank 精排 + 分数融合</span>
+      </div>
+      <div class="flowline"><span class="cont">↳</span>
+        <span class="step v"><span class="n">5</span>有页图 → VLM 生成 / 纯文本 → LLM 生成</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">6</span>引用装饰 [ID:n] + think 剥离</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">7</span>SSE 流式返回</span><span class="arrow">▶</span>
+        <span class="step"><span class="n">8</span>会话留痕 · 用量计费 · 反馈沉淀</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===================== 业务闭环主线 ===================== -->
+<div class="row">
+  <div class="side"><b>业务闭环主线</b><span>Business Line</span></div>
+  <div class="body">
+    <div class="blwrap">
+      <div class="blhead">
+        <span class="bh">端到端业务线</span>
+        <span class="bt">知识接入 → 双索引 → 多模式召回 → 生成带引用的回答 → 反馈评测 → 运营闭环</span>
+        <span class="bs">KF-KB-ARCH · v1.0</span>
+      </div>
+      <div class="stages">
+        <div class="stage">
+          <div class="shead"><span class="sn">1</span><b>知识接入</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li><b>文档上传</b> → MinIO 对象存储</li>
+            <li><b>MinerU / OCRFlux</b> 解析 → Markdown</li>
+            <li><b>ChunkFactory</b> 策略化切分</li>
+            <li>Celery 异步解析 · 进度实时回写</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="shead"><span class="sn">2</span><b>双索引构建</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li><b>文本索引</b>：关键词+假设问题+向量</li>
+            <li>→ ES <code>ragflow_{kb_id}</code></li>
+            <li><b>视觉索引</b>：PDF→PNG 页图 → Byaldi</li>
+            <li>文档状态 DONE · 页数统计回写</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="shead"><span class="sn">3</span><b>多模式召回</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li><b>意图识别</b> 路由目标知识库</li>
+            <li><b>查询改写</b>：同义词 + IDF 权重</li>
+            <li><b>文本</b>：BM25 × 向量 weighted_sum</li>
+            <li><b>视觉</b>：页图以图搜图 · Rerank 精排</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="shead"><span class="sn">4</span><b>生成带引用的回答</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li>有页图 → <b>VLM</b> / 纯文本 → <b>LLM</b></li>
+            <li>Token 预算 + 记忆轮次上下文裁剪</li>
+            <li><b>引用装饰</b> <code>[ID:n]</code> + think 剥离</li>
+            <li>SSE 流式返回 · 会话留痕</li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="shead"><span class="sn">5</span><b>反馈评测</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li><b>有用/无用</b> + 正确性 + 引用相关性</li>
+            <li>会话级反馈 <code>ConversationFeedback</code></li>
+            <li>评测集 <code>EvaluationQuestion</code> 管理</li>
+            <li>评测执行与结果对比 <code>EvaluationResult</code></li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="shead"><span class="sn">6</span><b>运营闭环</b><span class="up">↑</span></div>
+          <ul class="slist">
+            <li><b>用量与成本</b> 按租户/用户/模型</li>
+            <li><b>审计日志</b> 全链路留痕</li>
+            <li>质量看板 · 健康检查 · 安全告警</li>
+            <li>租户配额与模型可用范围治理</li>
+          </ul>
+        </div>
+      </div>
+      <div class="loopbar">
+        <span class="li">&#8635;</span>
+        <b>闭环反哺</b>
+        <span>评测结果、用户反馈与运营指标回流校准「检索融合权重 / 切片策略 / 提示词模板」，并驱动知识补充与模型编排调整，形成持续优化闭环</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 系统价值 ===================== -->
+<div class="row">
+  <div class="side"><b>系统价值</b><span>Value</span></div>
+  <div class="body">
+    <div class="val">
+      <div class="vb"><span class="ic"><svg><use href="#i-scale"/></svg></span><b>多租户隔离</b><i>部门即租户 · 数据与配额独立</i></div>
+      <div class="vb"><span class="ic"><svg><use href="#i-layers"/></svg></span><b>混合检索</b><i>BM25 × 向量 加权融合精排</i></div>
+      <div class="vb"><span class="ic"><svg><use href="#i-image"/></svg></span><b>页图可解释</b><i>图表型 PDF 原图级溯源</i></div>
+      <div class="vb"><span class="ic"><svg><use href="#i-target"/></svg></span><b>引用溯源</b><i>回答绑定文档·页码·命中块</i></div>
+      <div class="vb"><span class="ic"><svg><use href="#i-cog"/></svg></span><b>模型统一纳管</b><i>LLM/VLM/Emb/Rerank/OCR 编排</i></div>
+      <div class="vb"><span class="ic"><svg><use href="#i-rocket"/></svg></span><b>异步可扩展</b><i>Celery 双队列水平扩容</i></div>
+    </div>
+  </div>
+</div>
+
+<p class="foot">依据 E:\Code\RAG\localGPT-Vision-main 源码结构梳理生成 · YF Vision RAG v1.0</p>
+</body>
+</html>

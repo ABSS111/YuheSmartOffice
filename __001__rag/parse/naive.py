@@ -4,7 +4,7 @@
   - 讲义"最小闭环"默认解析器（注册后即可本地跑通入库→检索→问答）；
   - 生产干净 PDF / DOCX / 文本文件的快速兜底。
 
-支持：pdf（PyMuPDF）、docx（python-docx）、txt/md 纯文本。
+支持：pdf（PyMuPDF）、docx（python-docx）、txt、Markdown 和 CSV。
 复杂文档（扫描件/表格/公式）请使用 mineru / ocrflux 解析服务。
 
 注册（ChunkMethod 表，讲义 02 章有完整 SQL）：
@@ -20,7 +20,8 @@ from loguru import logger
 
 from __001__rag.parse.base import BaseParser, ParsedDocument, ParsedElement, ParserContext
 
-_TEXT_SUFFIXES = {".txt", ".md", ".markdown"}
+_MARKDOWN_SUFFIXES = {".md", ".markdown"}
+_TEXT_SUFFIXES = {".txt", ".csv"} | _MARKDOWN_SUFFIXES
 _DOCX_SUFFIXES = {".docx"}
 _PDF_SUFFIXES = {".pdf"}
 
@@ -54,7 +55,7 @@ class NaiveParser(BaseParser):
             elements.append(
                 ParsedElement(
                     content=text,
-                    element_type="paragraph",
+                    element_type="markdown" if suffix in _MARKDOWN_SUFFIXES else "paragraph",
                     metadata={"parse_method": "naive"},
                 )
             )
@@ -71,7 +72,7 @@ class NaiveParser(BaseParser):
 
     @staticmethod
     def _parse_text(file_bytes: bytes) -> str:
-        for encoding in ("utf-8", "gbk", "latin-1"):
+        for encoding in ("utf-8-sig", "gbk", "latin-1"):
             try:
                 return file_bytes.decode(encoding)
             except UnicodeDecodeError:

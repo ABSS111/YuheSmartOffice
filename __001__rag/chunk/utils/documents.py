@@ -141,16 +141,21 @@ def format_chunk_for_response(
     highlight: str | None = None,
     include_prefix: bool = False,
 ) -> dict[str, Any]:
-    """转换 ES chunk 为前端兼容字段。"""
-    content = highlight or chunk.get("content_with_weight", "")
+    """转换 ES chunk 为前端兼容字段。
+
+    highlight 非空时：content_with_weight 返回 ES 高亮命中片段（内含 <em> 标记），
+    同时用 content_full 保留原文，供前端「展开原文」使用。
+    """
+    full_content = chunk.get("content_with_weight", "")
     doc_name = chunk.get("docnm_kwd", "")
-    if include_prefix and doc_name:
-        content = f"《{doc_name}》\n{content}"
+    prefix = f"《{doc_name}》\n" if (include_prefix and doc_name) else ""
+    content = prefix + (highlight if highlight else full_content)
 
     score = float(chunk.get("similarity") or chunk.get("_score") or 0.0)
     data = {
         "chunk_id": chunk.get("id", ""),
         "content_with_weight": content,
+        "highlighted": bool(highlight),
         "doc_id": chunk.get("doc_id", ""),
         "docnm_kwd": doc_name,
         "chunk_title_kwd": chunk.get("chunk_title_kwd", ""),
@@ -165,6 +170,8 @@ def format_chunk_for_response(
         "vector_similarity": float(chunk.get("vector_similarity") or score),
         "term_similarity": float(chunk.get("term_similarity") or score),
     }
+    if highlight:
+        data["content_full"] = prefix + full_content
     labels = [chunk[field] for field in _LABEL_FIELDS if chunk.get(field)]
     if labels:
         data["chunk_labels"] = labels

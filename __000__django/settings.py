@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "__007__rag_conf",
     "__008__intention_type",
     "__009__ner_dict",
+    "agents.apps.AgentsConfig",
 ]
 
 REST_FRAMEWORK = {
@@ -215,8 +216,15 @@ else:
 _raw_config_cache_ttl = int(os.environ.get("CONFIG_CACHE_TTL", "300"))
 CONFIG_CACHE_TTL = None if _raw_config_cache_ttl == 0 else _raw_config_cache_ttl
 
+# 对话回答缓存 TTL（秒）；0 表示关闭回答缓存。
+CHAT_ANSWER_CACHE_TTL = int(os.environ.get("CHAT_ANSWER_CACHE_TTL", "900"))
+
 # 投机检索开关
 ENABLE_SPECULATIVE_RETRIEVAL = os.environ.get("ENABLE_SPECULATIVE_RETRIEVAL", "true").lower() == "true"
+_vision_prewarm = os.environ.get("VISION_PREWARM_ON_STARTUP")
+VISION_PREWARM_ON_STARTUP = (
+    None if _vision_prewarm is None else _vision_prewarm.lower() in {"1", "true", "yes"}
+)
 
 # Celery
 
@@ -415,6 +423,8 @@ SSE_RETRIEVAL_TIMEOUT = float(os.environ.get("SSE_RETRIEVAL_TIMEOUT", "60.0"))  
 SSE_POLL_INTERVAL = float(os.environ.get("SSE_POLL_INTERVAL", "0.5"))                  # 检索线程轮询间隔（秒）
 SSE_LLM_FIRST_TOKEN_TIMEOUT = float(os.environ.get("SSE_LLM_FIRST_TOKEN_TIMEOUT", "60.0"))  # LLM 首 token 最大等待时间（秒）
 SSE_LLM_POLL_INTERVAL = float(os.environ.get("SSE_LLM_POLL_INTERVAL", "0.5"))           # LLM 流式队列轮询间隔（秒）
+SSE_VLM_FIRST_TOKEN_TIMEOUT = float(os.environ.get("SSE_VLM_FIRST_TOKEN_TIMEOUT", "60"))
+SSE_VLM_IDLE_TIMEOUT = float(os.environ.get("SSE_VLM_IDLE_TIMEOUT", "30"))
 
 # Elasticsearch 索引 Mapping
 ES_NUMBER_OF_SHARDS = int(os.environ.get("ES_NUMBER_OF_SHARDS", "2"))               # 索引主分片数量

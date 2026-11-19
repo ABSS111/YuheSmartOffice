@@ -101,6 +101,7 @@ def _build_debug_result(question: str, kb_ids: list[str], tenant_id: str, top_n:
         "text_chunks": text_refs,
         "vision_pages": pages,
         "doc_aggs": doc_aggs,
+        "doc_aggs_es": (reference.get("doc_aggs_es", []) if isinstance(reference, dict) else []),
         "context_preview": "\n\n".join((item.get("content") or item.get("content_with_weight") or "")[:800] for item in text_refs[:5]),
         "summary": {
             "text_hit_count": len(text_refs),

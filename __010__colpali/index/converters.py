@@ -15,7 +15,7 @@ def convert_file_to_pdf(path: str) -> str:
             convert(path, pdf_path)
         except Exception as exc:
             raise RuntimeError("Word 转 PDF 失败。请安装本机 Word，或直接上传 PDF / 图片。") from exc
-        logger.info("Converted '%s' to PDF.", os.path.basename(path))
+        logger.info("Converted '{}' to PDF.", os.path.basename(path))
         return pdf_path
     return path
 
@@ -30,7 +30,7 @@ def count_pages(path: str) -> int:
             with fitz.open(path) as doc:
                 return max(int(doc.page_count or 0), 0)
         except Exception as exc:
-            logger.warning("Failed to count PDF pages for %s: %s", path, exc)
+            logger.warning("Failed to count PDF pages for {}: {}", path, exc)
             return 0
     if lower.endswith((".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")):
         return 1

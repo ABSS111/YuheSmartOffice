@@ -22,6 +22,7 @@ from __001__rag.intent.base import IntentResult
 from __001__rag.intent.service import IntentService
 from __001__rag.llm.service import LLMService
 from __001__rag.models import ChunkMethod, Document, Knowledgebase
+from __001__rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
 from __001__rag.search import es_service
 from __001__rag.api.utils import doc_to_dict
 from __001__rag.chunk.utils import (
@@ -551,12 +552,12 @@ def _retrieve(
         similarity_threshold=data["similarity_threshold"],
         vector_similarity_weight=data["vector_similarity_weight"],
         doc_ids=data.get("doc_ids", []),
-        highlight=data.get("highlight", False),
     )
+    pattern = question_highlight_pattern(data["question"]) if data.get("highlight") else None
     chunks = [
         format_chunk_for_response(
             chunk,
-            highlight=_first_highlight(result.highlights.get(str(chunk.get("id", "")))),
+            highlight=highlight_excerpt(chunk.get("content_with_weight", ""), pattern),
             include_prefix=True,
         )
         for chunk in result.chunks
@@ -608,7 +609,6 @@ def _retrieve_and_rerank(
         similarity_threshold=data["similarity_threshold"],
         vector_similarity_weight=data["vector_similarity_weight"],
         doc_ids=data.get("doc_ids", []),
-        highlight=data.get("highlight", False),
     )
 
     all_chunks: list[dict[str, Any]] = list(result.chunks)
@@ -628,10 +628,11 @@ def _retrieve_and_rerank(
     except EmptyPage:
         page_obj = paginator.page(paginator.num_pages)
 
+    pattern = question_highlight_pattern(data["question"]) if data.get("highlight") else None
     chunks = [
         format_chunk_for_response(
             chunk,
-            highlight=_first_highlight(result.highlights.get(str(chunk.get("id", "")))),
+            highlight=highlight_excerpt(chunk.get("content_with_weight", ""), pattern),
             include_prefix=True,
         )
         for chunk in page_obj.object_list

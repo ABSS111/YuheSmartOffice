@@ -128,15 +128,19 @@ class MinioObjectStorage(BaseObjectStorage):
             self._reopen()
             raise
 
-    def rm(self, bucket: str, name: str) -> None:
+    def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:
         safe_bucket = self.normalize_bucket(bucket)
         try:
             self.client.remove_object(bucket_name=safe_bucket, object_name=name)
         except S3Error as exc:
-            if exc.code == "NoSuchKey":
+            if exc.code == "NoSuchKey" or (strict and exc.code == "NoSuchBucket"):
                 return
+            if strict:
+                raise
             logger.exception("MinIO.rm failed bucket={}/{}", safe_bucket, name)
         except Exception:
+            if strict:
+                raise
             logger.exception("MinIO.rm failed bucket={}/{}", safe_bucket, name)
 
     def obj_exist(self, bucket: str, name: str) -> bool:

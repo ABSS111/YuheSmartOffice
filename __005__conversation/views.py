@@ -515,6 +515,8 @@ def conversation_completion(request: Request):
         assistant_cfg,
         kb_ids=kb_ids or None,
         model_name=vd.get("model") or None,
+        cache_tenant_id=tenant_id,
+        cache_user_id=vd.get("user_id") or request_user_id(request),
     )
 
 
@@ -549,6 +551,8 @@ def conversation_completion_with_model(request: Request):
             temperature=vd["temperature"],
             top_p=vd["top_p"],
             enable_thinking=vd["enable_thinking"],
+            cache_tenant_id=request_tenant_id(request),
+            cache_user_id=request_user_id(request),
         ),
         content_type="text/event-stream",
     )
@@ -592,6 +596,8 @@ def conversation_completion_with_all(request: Request):
             top_k=vd["top_k"],
             similarity_threshold=vd["similarity_threshold"],
             vector_similarity_weight=vd["vector_similarity_weight"],
+            cache_tenant_id=request_tenant_id(request),
+            cache_user_id=request_user_id(request),
         ),
         content_type="text/event-stream",
     )

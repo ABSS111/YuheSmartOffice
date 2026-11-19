@@ -259,9 +259,21 @@ def llm_test(request: Request) -> Response:
                 "model": _llm_to_dict(model),
             })
         if model.model_type == "vlm":
+            # VLM 连通性测试走「多模态链路同款凭证解析」（模型管理 → Tongyi 优先，
+            # 环境变量兜底），否则测出来的结果和线上真实调用不是同一把 Key。
+            from __010__colpali.generate.model_loader import load_model
+
+            client, _default_vlm = load_model("qwen")
+            resp = client.chat.completions.create(
+                model=model.llm_name,
+                messages=[{"role": "user", "content": "请只回复：ok"}],
+                max_tokens=16,
+            )
             return success_response({
-                "ok": False,
-                "message": "VLM 已用于多模态问答链路，但当前尚未封装独立 VLM 连通性测试适配器。",
+                "ok": True,
+                "message": "VLM 模型连通（纯文本通道，未携带图片）。",
+                "latency": "已完成",
+                "sample": resp.choices[0].message.content,
                 "model": _llm_to_dict(model),
             })
     except Exception as exc:

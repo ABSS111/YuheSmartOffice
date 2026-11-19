@@ -17,6 +17,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 # 3. 本地应用
+from __001__rag.cache.result_version import bump_answer_cache_version
 from __001__rag.models import Document, File, File2Document, Knowledgebase, KnowledgebaseAcl, Task
 from __001__rag.ops import can_access_kb, request_tenant_id, request_user_id, require_kb_access, require_role, write_audit
 from __001__rag.search import es_service
@@ -406,6 +407,7 @@ def kb_update(request: Request) -> Response:
         if field in vd and vd[field] is not None:
             setattr(kb, field, vd[field])
     kb.save()
+    bump_answer_cache_version(kb.id)
     logger.info("知识库更新完成 kb_id={} name={}", kb.id, kb.name)
     write_audit(tenant_id=tenant_id, user_id=request_user_id(request), action="update", resource_type="knowledgebase", resource_id=kb.id, detail=_kb_to_dict(kb))
     if "rag_mode" in vd and vd["rag_mode"] and vd["rag_mode"] != old_mode:
@@ -460,6 +462,7 @@ def kb_acl_save(request: Request) -> Response:
     row.permission = vd["permission"]
     row.status = vd.get("status") or "1"
     row.save()
+    bump_answer_cache_version(kb_id)
     payload = _acl_to_dict(row)
     write_audit(tenant_id=tenant_id, user_id=request_user_id(request), action="save_acl", resource_type="knowledgebase", resource_id=kb_id, detail=payload)
     return success_response(payload)
@@ -481,6 +484,7 @@ def kb_acl_rm(request: Request) -> Response:
         return denied
     kb_id = row.kb_id
     row.delete()
+    bump_answer_cache_version(kb_id)
     write_audit(tenant_id=tenant_id, user_id=request_user_id(request), action="delete_acl", resource_type="knowledgebase", resource_id=kb_id, detail={"acl_id": vd["id"]})
     return success_response(True)
 

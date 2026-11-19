@@ -336,8 +336,13 @@ class ESService:
         return self._delete_by_query({"id": chunk_ids}, self.chunk_index_name(kb_id), kb_id)
 
     def delete_doc_chunks(self, kb_id: str, doc_id: str) -> int:
-        """删除文档下所有切片。"""
-        return self._delete_by_query({"doc_id": doc_id}, self.chunk_index_name(kb_id), kb_id)
+        """删除文档下所有切片。
+
+        失败时抛异常（而非静默返回 0），让删除文档的主流程能感知清理失败。
+        """
+        return self._delete_by_query(
+            {"doc_id": doc_id}, self.chunk_index_name(kb_id), kb_id, raise_on_error=True,
+        )
 
     def delete_kb_chunks(self, kb_id: str) -> int:
         """删除知识库索引数据，返回删除前的文档数。
@@ -372,8 +377,14 @@ class ESService:
         )
         return doc_count
 
-    def _delete_by_query(self, filters: dict[str, Any], index_name: str, kb_id: str) -> int:
-        """按条件批量删除，返回删除数量。"""
+    def _delete_by_query(
+        self, filters: dict[str, Any], index_name: str, kb_id: str, raise_on_error: bool = False,
+    ) -> int:
+        """按条件批量删除，返回删除数量。
+
+        raise_on_error=True 时删除失败抛异常，供调用方感知清理失败；
+        默认 False 保持静默（历史兼容行为）。
+        """
         condition = copy.deepcopy(filters)
         if "id" in condition:
             ids = condition["id"]
@@ -399,6 +410,8 @@ class ESService:
             return 0
         except Exception:
             logger.exception("[ES._delete_by_query] 删除异常 index={} kb_id={}", index_name, kb_id)
+            if raise_on_error:
+                raise
             return 0
 
     # ------------------------------------------------------------------
@@ -691,7 +704,20 @@ class ESService:
                 for field, order in request.order_by.fields
             ]
         if request.highlight_fields:
-            body["highlight"] = {"fields": {field: {} for field in request.highlight_fields}}
+            # require_field_match=False 是必须的：目标字段 content_with_weight 在 mapping 中
+            # 是 index=false（只 store 不建倒排），ES 无法校验命中词是否落在该字段上，
+            # 默认 require_field_match=true 时高亮器拿不到 postings，直接返回空 highlight。
+            # 置 false 后高亮器回退到「重新解析 stored 原文」的路径，命中片段即可正常返回。
+            body["highlight"] = {
+                "pre_tags": ["<em>"],
+                "post_tags": ["</em>"],
+                "number_of_fragments": 3,
+                "fragment_size": 160,
+                # 命中词完全不在正文时不要回退到正文开头（否则会返回一段无标记的误导性前缀）
+                "no_match_size": 0,
+                "require_field_match": False,
+                "fields": {field: {} for field in request.highlight_fields},
+            }
         if request.agg_fields:
             agg_size = getattr(settings, "ES_AGGREGATION_MAX_SIZE", 1000)
             body["aggs"] = {

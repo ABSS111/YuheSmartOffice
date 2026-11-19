@@ -15,6 +15,7 @@ from __future__ import annotations
 # 1. Python 标准库
 import json
 import os
+import tempfile
 import time
 from datetime import datetime
 from typing import Any
@@ -27,6 +28,7 @@ from django.utils import timezone
 from loguru import logger
 
 # 3. 本地应用
+from __001__rag.cache.result_version import bump_answer_cache_version
 from __001__rag.chunk import ChunkContext, chunk_document
 from __001__rag.models import (
     RUN_CANCEL,
@@ -71,6 +73,9 @@ def parse_document(self, doc_id: str) -> None:
     if doc.run == RUN_ERROR:
         logger.info("文档已处于失败状态，跳过解析 doc_id={}", doc_id)
         return
+
+    # 文档解析或重建会改变可检索内容，任务开始时让旧问答结果失效。
+    bump_answer_cache_version(doc.kb_id)
 
     task_id = get_uuid()
     celery_task_id: str = self.request.id or ""
@@ -306,10 +311,19 @@ def _materialize_upload(doc: Any, file_bytes: bytes) -> str:
 
     folder = os.path.join(UPLOAD_DIR, doc.kb_id)
     os.makedirs(folder, exist_ok=True)
-    filename = doc.name or f"{doc.id}.bin"
+    suffix = os.path.splitext(doc.name or "")[1]
+    filename = f"{doc.id}{suffix or '.bin'}"
     path = os.path.join(folder, filename)
-    with open(path, "wb") as f:
-        f.write(file_bytes)
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+        temp_path = f.name
+        try:
+            f.write(file_bytes)
+            f.close()
+            os.replace(temp_path, path)
+        finally:
+            f.close()
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
     return path
 
 

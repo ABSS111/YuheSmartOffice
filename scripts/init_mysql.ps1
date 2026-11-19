@@ -20,9 +20,12 @@ if (-not (Test-Path ".env") -and (Test-Path "data\init\.env.mysql.example")) {
 }
 
 if (-not $SeedOnly) {
-  Get-Content "data\init\mysql_create_database.sql" -Raw | mysql -h $HostName -P $Port -u $User -p --default-character-set=utf8mb4
+  # 注意：必须用 cmd 原始重定向，不能用 PowerShell 管道。
+  # PS 5.1 管道会按控制台代码页(GBK)重新编码 UTF-8 内容，
+  # 导致含中文的 SQL 语法错误(ERROR 1064)。
+  cmd /c "mysql -h $HostName -P $Port -u $User -p --default-character-set=utf8mb4 < data\init\mysql_create_database.sql"
   python manage.py migrate
 }
 
-Get-Content "data\init\mysql_seed.sql" -Raw | mysql -h $HostName -P $Port -u $User -p --default-character-set=utf8mb4 $Database
+cmd /c "mysql -h $HostName -P $Port -u $User -p --default-character-set=utf8mb4 $Database < data\init\mysql_seed.sql"
 Write-Host "MySQL 初始化完成：$Database"

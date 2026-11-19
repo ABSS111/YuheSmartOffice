@@ -28,4 +28,5 @@ tiktoken>=0.7.0
 loguru>=0.7.0
 xxhash>=3.4.0
 python-dotenv>=1.0.0
+filelock>=3.0
 Pillow>=10.0.0

@@ -65,6 +65,13 @@ def process_chunk_and_index(
     chunk_dict["content"] = content
     metadata.update(build_token_metadata(content, title))
 
+    source_keywords = metadata.get("important_kwd") or []
+    source_questions = metadata.get("question_kwd") or []
+    if isinstance(source_keywords, str):
+        source_keywords = [source_keywords]
+    if isinstance(source_questions, str):
+        source_questions = [source_questions]
+
     # 1. 关键词提取
     if auto_keywords > 0:
         try:
@@ -97,6 +104,9 @@ def process_chunk_and_index(
     else:
         questions = []
 
+    keywords = list(dict.fromkeys([*source_keywords, *keywords]))
+    questions = list(dict.fromkeys([*source_questions, *questions]))
+
     # 3. 向量生成
     try:
         vec = build_chunk_embedding(title, content, questions)
@@ -118,8 +128,14 @@ def process_chunk_and_index(
         metadata[f"q_{len(vec)}_vec"] = vec
 
     # 5. 写入 ES（与检索同一套索引命名，尊重 CHUNK_LEGACY_COMPAT）
+    # 可用状态跟随文档当前 status：停用文档的切片即使重解析也保持不可检索
+    available_int = int(
+        Document.objects.filter(id=doc_id).values_list("status", flat=True).first() or "1"
+    )
     index_name = es_service.chunk_index_name(kb_id)
-    row = _chunk_dict_to_index_row(chunk_dict, doc_id, doc_name, kb_id, datetime.now())
+    row = _chunk_dict_to_index_row(
+        chunk_dict, doc_id, doc_name, kb_id, datetime.now(), available_int=available_int,
+    )
     errors = es_service.create_chunks_to_index(index_name, kb_id, [row])
     if errors:
         logger.info("切片写入 ES 存在错误 chunk_id={} errors={}", chunk_id, errors)
@@ -135,6 +151,7 @@ def process_chunk_and_index(
 
 def _chunk_dict_to_index_row(
     cd: dict[str, Any], doc_id: str, doc_name: str, kb_id: str, created_at: datetime,
+    available_int: int = 1,
 ) -> dict[str, Any]:
     """将 chunk dict 转为 ES 索引行。"""
     chunk = dict_to_chunk(cd)
@@ -143,7 +160,7 @@ def _chunk_dict_to_index_row(
     row.setdefault("doc_id", doc_id)
     row.setdefault("docnm_kwd", doc_name or "")
     row.setdefault("kb_id", [kb_id])
-    row.setdefault("available_int", 1)
+    row.setdefault("available_int", available_int)
     row.setdefault("create_time", created_at.strftime("%Y-%m-%d %H:%M:%S"))
     row.setdefault("create_timestamp_flt", created_at.timestamp())
     return row

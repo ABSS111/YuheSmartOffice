@@ -16,7 +16,7 @@ from typing import Any
 from celery import current_app
 from django.conf import settings
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F, Value
 from django.db.models.functions import Greatest
 from django.http import HttpResponse
@@ -28,6 +28,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 # 3. 本地应用
+from __001__rag.cache.result_version import bump_answer_cache_version
 from __001__rag.models import (
     Document,
     DocumentVersion,
@@ -43,6 +44,8 @@ from __001__rag.storage import minio_service
 from __001__rag.tasks import parse_document
 from __001__rag.api.utils import doc_to_dict
 from __001__rag.utils import error_response, get_file_extension, get_uuid, success_response
+from __001__rag.utils.document_dedupe import build_document_dedupe_key, choose_canonical_document
+from __001__rag.utils.files import sha256_bytes
 from __001__rag.utils.time import format_datetime
 from __007__rag_conf.utils.support_file import get_parsers_by_file_type
 
@@ -210,12 +213,16 @@ def document_change_status(request: Request) -> Response:
     if denied is not None:
         return denied
 
-    Document.objects.filter(id=doc_id).update(
+    changed = Document.objects.filter(id=doc_id).exclude(status=status).update(
         status=status,
         update_date=timezone.now(),
     )
+    if not changed:
+        return success_response(True)
 
+    bump_answer_cache_version(doc.kb_id)
     _sync_es_available(doc.kb_id, doc_id, int(status))
+    _sync_vision_index(doc.kb_id)
 
     logger.info("文档状态变更完成 doc_id={} status={}", doc_id, status)
     return success_response(True)
@@ -375,6 +382,7 @@ def document_set_meta(request: Request) -> Response:
         meta_fields=meta,
         update_date=timezone.now(),
     )
+    bump_answer_cache_version(doc.kb_id)
     return success_response(True)
 
 
@@ -418,6 +426,7 @@ def document_rename(request: Request) -> Response:
         name=new_name,
         update_date=timezone.now(),
     )
+    bump_answer_cache_version(doc.kb_id)
 
     # 同步更新 File 表
     _sync_file_rename(doc_id, new_name)
@@ -506,7 +515,7 @@ def document_upload(request: Request) -> Response:
 
     embd_id, parser_id, chunker_id, chunker_config = _get_processing_options(kb)
 
-    uploaded: list[dict[str, Any]] = []
+    outcomes: list[dict[str, Any]] = []
     errors: list[str] = []
 
     for file_obj in file_objs:
@@ -515,7 +524,7 @@ def document_upload(request: Request) -> Response:
             errors.append("存在文件名为空的文件，已跳过。")
             continue
         try:
-            doc_dict = _upload_single_file(
+            outcome = _upload_single_file(
                 file_obj,
                 kb,
                 embd_id=embd_id,
@@ -523,25 +532,33 @@ def document_upload(request: Request) -> Response:
                 chunker_id=chunker_id,
                 chunker_config=chunker_config,
             )
-            uploaded.append(doc_dict)
+            outcomes.append(outcome)
         except Exception as exc:
             logger.exception("单个文件上传失败 kb_id={} filename={}", kb_id, file_obj.name)
             errors.append(f"{file_obj.name}: {exc}")
 
-    if errors and not uploaded:
+    if errors and not outcomes:
         return error_response("\n".join(errors))
 
-    logger.info("文档上传完成 kb_id={} uploaded_count={} error_count={}", kb_id, len(uploaded), len(errors))
+    duplicate_count = sum(1 for item in outcomes if item.get("duplicate"))
+    logger.info(
+        "文档上传完成 kb_id={} new_count={} duplicate_count={} error_count={}",
+        kb_id, len(outcomes) - duplicate_count, duplicate_count, len(errors),
+    )
     write_audit(
         tenant_id=getattr(kb, "tenant_id", "default") or "default",
         user_id=request_user_id(request),
         action="upload",
         resource_type="document",
         resource_id=kb_id,
-        detail={"files": [item.get("name") for item in uploaded], "errors": errors},
+        detail={
+            "files": [item.get("uploaded_name") or item.get("name") for item in outcomes],
+            "duplicate_count": duplicate_count,
+            "errors": errors,
+        },
         status="success" if not errors else "partial",
     )
-    return success_response(uploaded)
+    return success_response(outcomes)
 
 
 @extend_schema(
@@ -560,17 +577,7 @@ def document_get_id(request: Request, id: str) -> HttpResponse:
         return HttpResponse("文档不存在。", status=404)
 
     try:
-        if getattr(settings, "CHUNK_LEGACY_COMPAT", False):
-            # 旧版兼容模式：MinIO 中以文件名存储，bucket 按 kb_id 推算
-            bucket = minio_service.normalize_bucket(doc.kb_id)
-            name = doc.name or id
-            logger.info(
-                "旧版兼容模式：按文档名获取文件 doc_id={} bucket={} object={}",
-                id, bucket, name,
-            )
-        else:
-            bucket, name = minio_service.get_storage_address(id)
-
+        bucket, name = minio_service.get_storage_address(id)
         file_bytes = minio_service.get(bucket, name)
     except Exception as exc:
         logger.exception("原始文档下载失败 doc_id={}", id)
@@ -798,81 +805,152 @@ def _upload_single_file(
     file_ext: str = pathlib.Path(file_name).suffix.lstrip(".").lower()
     content_type: str = file_obj.content_type or "application/octet-stream"
 
+    tenant_id = getattr(kb, "tenant_id", "default") or "default"
+    content_sha256 = sha256_bytes(file_data)
+    dedupe_key = build_document_dedupe_key(tenant_id, kb.id, content_sha256)
+    existing = _find_or_claim_duplicate(
+        tenant_id=tenant_id,
+        kb=kb,
+        content_sha256=content_sha256,
+        dedupe_key=dedupe_key,
+    )
+    if existing is not None:
+        return _upload_result(existing, duplicate=True, uploaded_name=file_name)
+
     doc_id = get_uuid()
     file_id = get_uuid()
     f2d_id = get_uuid()
-
     bucket = minio_service.normalize_bucket(kb.id)
-    # 旧版兼容模式：以文件名作为对象名，与旧版存储约定保持一致
-    if getattr(settings, "CHUNK_LEGACY_COMPAT", False):
-        object_name = file_name
-    else:
-        object_name = doc_id
+    # 新上传始终使用文档 ID，避免兼容模式下同名但不同内容互相覆盖。
+    object_name = doc_id
 
     # 上传到 MinIO
     minio_service.put(bucket, object_name, file_data, content_type)
 
-    with transaction.atomic():
-        # 创建 Document 记录
-        doc = Document.objects.create(
-            id=doc_id,
+    try:
+        with transaction.atomic():
+            # 唯一去重键负责处理并发的相同文件上传。
+            doc = Document.objects.create(
+                id=doc_id,
+                kb_id=kb.id,
+                tenant_id=tenant_id,
+                name=file_name,
+                type=file_ext,
+                size=file_size,
+                location=object_name,
+                content_sha256=content_sha256,
+                dedupe_key=dedupe_key,
+                source_type="local",
+                embd_id=embd_id,
+                parser_id=parser_id,
+                chunker_id=chunker_id,
+                chunker_config=chunker_config,
+                created_by=kb.created_by,
+                run=RUN_IDLE,
+                status=STATUS_DISABLED,
+                progress=0.0,
+                chunk_num=0,
+                token_num=0,
+            )
+
+            File.objects.create(
+                id=file_id,
+                name=file_name,
+                parent_id=bucket,
+                location=object_name,
+                size=file_size,
+                type=file_ext,
+                source_type=_KB_SOURCE_TYPE,
+                created_by=kb.created_by,
+            )
+            File2Document.objects.create(
+                id=f2d_id,
+                file_id=file_id,
+                document_id=doc_id,
+            )
+            DocumentVersion.objects.create(
+                id=get_uuid(),
+                tenant_id=tenant_id,
+                kb_id=kb.id,
+                document_id=doc_id,
+                version=1,
+                file_name=file_name,
+                file_size=file_size,
+                location=object_name,
+                is_current="1",
+                created_by=kb.created_by,
+            )
+            Knowledgebase.objects.filter(id=kb.id).update(
+                doc_num=F("doc_num") + 1,
+                update_date=timezone.now(),
+            )
+    except IntegrityError:
+        # A concurrent request may win after the initial lookup. New object keys are
+        # document-specific, so the losing request can safely remove its own object.
+        minio_service.rm(bucket, object_name)
+        winner = Document.objects.filter(
+            tenant_id=tenant_id,
             kb_id=kb.id,
-            tenant_id=getattr(kb, "tenant_id", "default") or "default",
-            name=file_name,
-            type=file_ext,
-            size=file_size,
-            location=object_name,
-            source_type="local",
-            embd_id=embd_id,
-            parser_id=parser_id,
-            chunker_id=chunker_id,
-            chunker_config=chunker_config,
-            created_by=kb.created_by,
-            run=RUN_IDLE,
-            status=STATUS_DISABLED,
-            progress=0.0,
-            chunk_num=0,
-            token_num=0,
-        )
+            dedupe_key=dedupe_key,
+        ).first()
+        if winner is not None:
+            return _upload_result(winner, duplicate=True, uploaded_name=file_name)
+        raise
+    except Exception:
+        minio_service.rm(bucket, object_name)
+        raise
 
-        # 创建 File 记录（parent_id = bucket，location = object_name）
-        File.objects.create(
-            id=file_id,
-            name=file_name,
-            parent_id=bucket,
-            location=object_name,
-            size=file_size,
-            type=file_ext,
-            source_type=_KB_SOURCE_TYPE,
-            created_by=kb.created_by,
-        )
+    return _upload_result(doc, duplicate=False, uploaded_name=file_name)
 
-        # 创建 File2Document 关联
-        File2Document.objects.create(
-            id=f2d_id,
-            file_id=file_id,
-            document_id=doc_id,
-        )
 
-        DocumentVersion.objects.create(
-            id=get_uuid(),
-            tenant_id=getattr(kb, "tenant_id", "default") or "default",
-            kb_id=kb.id,
-            document_id=doc_id,
-            version=1,
-            file_name=file_name,
-            file_size=file_size,
-            location=object_name,
-            is_current="1",
-            created_by=kb.created_by,
-        )
+def _upload_result(doc: Document, *, duplicate: bool, uploaded_name: str) -> dict[str, Any]:
+    result = doc_to_dict(doc)
+    result["duplicate"] = duplicate
+    result["uploaded_name"] = uploaded_name
+    return result
 
-        # 更新知识库文档计数
-        Knowledgebase.objects.filter(id=kb.id).update(
-            doc_num=F("doc_num") + 1,
-            update_date=timezone.now(),
-        )
-    return doc_to_dict(doc)
+
+def _find_or_claim_duplicate(
+    *, tenant_id: str, kb: Knowledgebase, content_sha256: str, dedupe_key: str,
+) -> Document | None:
+    existing = Document.objects.filter(
+        tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
+    ).first()
+    if existing is not None:
+        return existing
+
+    candidates = list(Document.objects.filter(
+        tenant_id=tenant_id,
+        kb_id=kb.id,
+        content_sha256=content_sha256,
+    ))
+    if not candidates:
+        return None
+
+    canonical = next((doc for doc in candidates if doc.dedupe_key == dedupe_key), None)
+    if canonical is None:
+        canonical = choose_canonical_document(candidates, kb.rag_mode or "text")
+    if canonical is None:
+        return None
+
+    try:
+        with transaction.atomic():
+            locked = Document.objects.select_for_update().filter(id=canonical.id).first()
+            if locked is None:
+                return Document.objects.filter(
+                    tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
+                ).first()
+            if locked.dedupe_key != dedupe_key:
+                locked.dedupe_key = dedupe_key
+                locked.save(update_fields=["dedupe_key", "update_date"])
+            return locked
+    except IntegrityError:
+        winner = Document.objects.filter(
+            tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
+        ).first()
+        if winner is not None:
+            return winner
+        raise
 
 
 def _get_processing_options(kb: Knowledgebase) -> tuple[str, str, str, dict[str, Any]]:
@@ -894,6 +972,7 @@ def _delete_single_doc(doc_id: str) -> str | None:
     except Document.DoesNotExist:
         return f"文档 {doc_id} 不存在。"
     kb_id = doc.kb_id
+    kb = Knowledgebase.objects.filter(id=kb_id).first()
 
     # 获取 MinIO 存储地址（删库前先记录，避免关联被删后找不到）
     bucket: str | None = None
@@ -916,7 +995,27 @@ def _delete_single_doc(doc_id: str) -> str | None:
 
             _decrement_kb_stats(kb_id, doc.chunk_num)
 
+            # 清理版本记录，避免残留 document_version 导致幽灵版本/同名旧数据
+            DocumentVersion.objects.filter(document_id=doc_id).delete()
+
             doc.delete()
+
+            # 若删除了去重主记录，把唯一键交给保留的历史副本，避免之后重新上传再建一份。
+            if doc.dedupe_key and doc.content_sha256:
+                remaining = list(Document.objects.filter(
+                    tenant_id=doc.tenant_id,
+                    kb_id=kb_id,
+                    content_sha256=doc.content_sha256,
+                    dedupe_key__isnull=True,
+                ))
+                canonical = choose_canonical_document(
+                    remaining,
+                    (getattr(kb, "rag_mode", "text") or "text"),
+                )
+                if canonical is not None:
+                    Document.objects.filter(id=canonical.id, dedupe_key__isnull=True).update(
+                        dedupe_key=doc.dedupe_key,
+                    )
 
     except Exception as exc:
         logger.exception("删除文档数据库记录失败 doc_id={}", doc_id)
@@ -1064,10 +1163,12 @@ def _decrement_kb_stats(kb_id: str, chunk_num: int) -> None:
         chunk_num=Greatest(F("chunk_num") - Value(max(chunk_num, 0)), Value(0)),
         update_date=timezone.now(),
     )
+    bump_answer_cache_version(kb_id)
 
 
 def _decrement_kb_chunk_num(kb_id: str, chunk_num: int) -> None:
     """清空文档解析结果时同步扣减知识库 chunk 数。"""
+    bump_answer_cache_version(kb_id)
     if chunk_num <= 0:
         logger.info("跳过扣减知识库切片数 kb_id={} chunk_num={}", kb_id, chunk_num)
         return
@@ -1094,24 +1195,49 @@ def _sync_es_available(kb_id: str, doc_id: str, available: int) -> None:
         logger.exception("文档可用状态同步到 ES 失败 kb_id={} doc_id={}", kb_id, doc_id)
 
 
-def _cleanup_doc_es(doc: Document) -> None:
+def _sync_vision_index(kb_id: str) -> None:
+    """按文档启用状态重建知识库的 ColPali 视觉索引。
+
+    Byaldi 不支持单文档删除/停用，只能整体重建（只索引 status='1' 的文档）。
+    失败仅记录日志，不影响文档状态变更主流程。
+    """
+    try:
+        from __010__colpali.tasks import rebuild_kb_vision_index
+
+        rebuild_kb_vision_index(kb_id)
+        logger.info("文档状态变更后视觉索引已重建 kb_id={}", kb_id)
+    except Exception as exc:
+        logger.exception("文档状态变更后视觉索引重建失败 kb_id={}", kb_id)
+
+
+def _cleanup_doc_es(doc: Document) -> int:
     """清除 Elasticsearch 中与文档相关的 chunk 数据。
 
-    失败时静默忽略。
+    失败时记录日志（不再静默忽略），并返回删除数便于确认清理发生。
 
     Args:
         doc: Document 模型实例。
+
+    Returns:
+        删除的切片数量。
     """
     try:
-        es_service.delete_doc_chunks(doc.kb_id, doc.id)
+        deleted = es_service.delete_doc_chunks(doc.kb_id, doc.id)
+        logger.info("文档 ES 切片清理完成 kb_id={} doc_id={} deleted={}", doc.kb_id, doc.id, deleted)
+        return deleted
     except Exception as exc:
         logger.exception("文档 ES 切片清理失败 kb_id={} doc_id={}", doc.kb_id, doc.id)
+        return 0
 
 
 def _cleanup_doc_es_by_id(kb_id: str, doc_id: str) -> None:
-    """按文档 ID 清除 Elasticsearch 中与文档相关的 chunk 数据。"""
+    """按文档 ID 清除 Elasticsearch 中与文档相关的 chunk 数据。
+
+    失败时记录日志（不再静默忽略）。
+    """
     try:
-        es_service.delete_doc_chunks(kb_id, doc_id)
+        deleted = es_service.delete_doc_chunks(kb_id, doc_id)
+        logger.info("按 ID 清理文档 ES 切片完成 kb_id={} doc_id={} deleted={}", kb_id, doc_id, deleted)
     except Exception as exc:
         logger.exception("按 ID 清理文档 ES 切片失败 kb_id={} doc_id={}", kb_id, doc_id)
 

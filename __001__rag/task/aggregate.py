@@ -24,6 +24,7 @@ from __001__rag.models import (
     Knowledgebase,
     Task,
 )
+from __001__rag.cache.result_version import bump_answer_cache_version
 from __001__rag.search import es_service
 
 
@@ -97,14 +98,17 @@ def finalize_document(
 
     page_label = _format_page_label(from_page, to_page)
     _now_str = datetime.now().strftime("%H:%M:%S")
-    current = Document.objects.filter(id=doc_id).only("index_modes").first()
+    current = Document.objects.filter(id=doc_id).only("index_modes", "status").first()
     modes = [part for part in ((current.index_modes if current else "") or "").split(",") if part]
     if chunk_num > 0 and "text" not in modes:
         modes.append("text")
 
+    # 保持文档原有启用状态：停用文档被重解析后不应被悄悄重新启用
+    status_after = (current.status if current else STATUS_ENABLED) or STATUS_ENABLED
+
     Document.objects.filter(id=doc_id).update(
         run=RUN_DONE,
-        status=STATUS_ENABLED,
+        status=status_after,
         progress=1.0,
         progress_msg=Concat(
             Coalesce(F("progress_msg"), Value("")),
@@ -118,7 +122,7 @@ def finalize_document(
     )
 
     try:
-        es_service.update_doc_available(kb_id, doc_id, 1)
+        es_service.update_doc_available(kb_id, doc_id, int(status_after))
     except Exception:
         logger.exception("解析完成后同步文档启用状态到 ES 失败 kb_id={} doc_id={}", kb_id, doc_id)
 
@@ -131,6 +135,9 @@ def finalize_document(
             "知识库切片数已同步 kb_id={} doc_id={} old_chunk_num={} new_chunk_num={} delta={}",
             kb_id, doc_id, old_chunk_num, chunk_num, chunk_delta,
         )
+
+    # 即使切片数没变化，文档正文、元数据或排序也可能变化。
+    bump_answer_cache_version(kb_id)
 
     chunk_ids = [cd.get("chunk_id", "") for cd in chunks_data if cd.get("chunk_id")]
     Task.objects.filter(id=task_id).update(

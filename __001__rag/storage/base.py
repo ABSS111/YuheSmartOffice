@@ -79,7 +79,7 @@ class BaseObjectStorage(ABC):
         return self.get(bucket=bucket, name=name)
 
     @abstractmethod
-    def rm(self, bucket: str, name: str) -> None:
+    def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:
         """删除对象。"""
         raise NotImplementedError
 
