@@ -195,17 +195,16 @@ def _stream_vlm_answer(
 ):
     """有页图时走 VLM；hybrid 把文本块作为补充上下文。"""
     from __010__colpali.generate.responder import VLMServiceError, stream_generate_response
+    from __010__colpali.retrieve.page_dedup import group_page_images
 
     kb = Knowledgebase.objects.filter(id=kb_ids[0]).first() if kb_ids else None
     extra = "\n\n".join(
         f"[{i+1}] {c.get('docnm_kwd') or ''}: {c.get('content_with_weight') or ''}"
-        for i, c in enumerate(chunks[:6])
+        for i, c in enumerate(chunks)
     )
     query = question
     if extra.strip():
         query = f"{question}\n\n补充文本依据：\n{extra}"
-    # 去重：Byaldi 索引可能对同一页返回多条记录，重复图会成倍放大请求体并拖慢 VLM
-    images = list(dict.fromkeys(p.get("image") for p in pages if p.get("image")))
     first_timeout = settings.SSE_VLM_FIRST_TOKEN_TIMEOUT
     idle_timeout = settings.SSE_VLM_IDLE_TIMEOUT
     poll_interval = settings.SSE_LLM_POLL_INTERVAL
@@ -226,6 +225,10 @@ def _stream_vlm_answer(
         nonlocal active_stream
         try:
             close_old_connections()
+            representatives = group_page_images(pages)
+            images = list(dict.fromkeys(representatives.values()))
+            if stopped.is_set():
+                return
             with stream_generate_response(
                 images, query, vlm_id=kb.vlm_id if kb else None,
                 first_timeout=first_timeout, idle_timeout=idle_timeout,
@@ -245,7 +248,7 @@ def _stream_vlm_answer(
                         finish_reason = choice.finish_reason or finish_reason
                 if finish_reason not in {"stop", "length"}:
                     raise VLMServiceError("视觉模型流未正常结束。")
-            publish((used_images, model_name))
+            publish((used_images, model_name, representatives))
         except Exception as exc:
             if not stopped.is_set():
                 logger.warning("读取视觉模型流失败 message_id={} error_type={} status={}",
@@ -275,7 +278,7 @@ def _stream_vlm_answer(
             if isinstance(update, Exception):
                 raise VLMServiceError(_brief_vlm_reason(str(update))) from update
             if not isinstance(update, str):
-                used, vlm_model_name = update
+                used, vlm_model_name, representatives = update
                 if not has_body:
                     raise VLMServiceError("视觉模型没有返回正文。")
                 break
@@ -319,6 +322,17 @@ def _stream_vlm_answer(
         "/media/pages/" + path.replace("\\", "/").lstrip("/").removeprefix("media/pages/")
         for path in used
     ]
+    # 保留每个来源页的原图地址，前端对同组图片只渲染一次缩略图。
+    used_paths = set(used)
+    displayed = set()
+    reference_pages = []
+    for page in pages:
+        representative = representatives.get(page.get("image"))
+        if representative in displayed:
+            page = {**page, "duplicate_preview": True}
+        elif representative in used_paths:
+            displayed.add(representative)
+        reference_pages.append(page)
     event_data: dict[str, Any] = {
         "answer": text,
         "id": message_id,
@@ -326,7 +340,7 @@ def _stream_vlm_answer(
         "cache_hit": False,
         "reference": {
             "chunks": chunks_format({"chunks": chunks}) if chunks else [],
-            "pages": pages,
+            "pages": reference_pages,
             "doc_aggs": doc_aggs,
             "doc_aggs_es": doc_aggs_es or [],
             "message_id": message_id,
@@ -541,7 +555,7 @@ def _stream_completion(
 
     doc_aggs_es = reference.get("doc_aggs_es", []) if isinstance(reference, dict) else []
 
-    if pages:
+    if any(page.get("image") for page in pages):
         from __010__colpali.generate.responder import VLMServiceError
 
         try:

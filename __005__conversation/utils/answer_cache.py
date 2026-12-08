@@ -16,7 +16,7 @@ from __001__rag.llm.factory import resolve_model_config
 
 
 _CACHE_KEY_PREFIX = "chat:result:v2"
-_CACHE_SCHEMA_VERSION = 4
+_CACHE_SCHEMA_VERSION = 7
 
 
 def _canonical_json(value: Any) -> str:
@@ -202,6 +202,8 @@ def build_result_cache_key(
                 "extra": extra or {},
                 "think_prefix": think_prefix,
                 "include_kb_info": include_kb_info,
+                "page_dedup_model": settings.SSCD_MODEL_PATH,
+                "page_dedup_threshold": settings.SSCD_SIMILARITY_THRESHOLD,
             },
             "knowledge_bases": kb_rows,
             "knowledge_base_models": kb_models,

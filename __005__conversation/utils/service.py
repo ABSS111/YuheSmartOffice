@@ -25,6 +25,7 @@ from __001__rag.llm.service import LLMService
 from __001__rag.models import Conversation, Knowledgebase, PromptConfig, RetrievalMethod
 from __001__rag.retrieval.hybrid import HybridRetriever
 from __001__rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
+from __001__rag.retrieval.utils.page_matching import chunk_page_numbers, link_page_references
 from __001__rag.retrieval.utils.query_enhance import _enhance_query
 from __001__rag.utils import format_datetime
 
@@ -49,9 +50,19 @@ def chunks_format(reference: dict) -> list[dict]:
             "similarity": chunk.get("similarity", chunk.get("_score")),
             "vector_similarity": chunk.get("vector_similarity"),
             "term_similarity": chunk.get("term_similarity"),
+            **_page_reference_fields(chunk),
         }
         for chunk in reference.get("chunks", [])
     ]
+
+
+def _page_reference_fields(chunk: dict) -> dict:
+    fields = {}
+    if numbers := chunk_page_numbers(chunk):
+        fields["page_numbers"] = numbers
+    if refs := chunk.get("page_refs"):
+        fields["page_refs"] = refs
+    return fields
 
 
 def conversation_to_dict(conv: Conversation) -> dict[str, Any]:
@@ -460,6 +471,7 @@ def _format_retrieval_reference(search_result, doc_aggs) -> dict:
             "similarity": similarity,
             "vector_similarity": chunk.get("vector_similarity"),
             "term_similarity": chunk.get("term_similarity"),
+            **_page_reference_fields(chunk),
         })
     return {"chunks": chunks, "doc_aggs": doc_aggs}
 
@@ -735,6 +747,12 @@ def _do_retrieval(
 
     if chunks:
         _attach_highlights(chunks, question if highlight_question is None else highlight_question)
+        if rag_mode == "hybrid":
+            link_page_references(
+                chunks, pages,
+                supplement_kb_id=kb.id if vision_retrieval_ok else None,
+                limit=int(getattr(kb, "page_top_n", None) or 3),
+            )
     reference = _format_retrieval_reference(
         type("Result", (), {"chunks": chunks, "aggregations": {}})(),
         doc_aggs,

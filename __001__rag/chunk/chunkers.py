@@ -25,6 +25,8 @@ from __001__rag.chunk.utils import (
     make_chunk_id,
     split_text_by_token_budget,
 )
+from __001__rag.chunk.utils.sectioning import chunk_overlap_tail, configured_chunk_overlap
+from __001__rag.parse.utils.page_locations import PageLocations
 from __001__rag.chunk.utils.pdf_llm import (
     chunk_section_with_llm,
     extract_gb_standard_from_filename,
@@ -63,10 +65,11 @@ class MarkdownChunker(BaseChunker):
         max_tokens = int(context.config.get("chunk_token_num") or context.config.get("chunk_tokens") or 512)
         # 分块器尽量在该分隔符处切开，默认以空行作为区段边界。
         delimiter = str(context.config.get("delimiter") or "\n\n")
+        overlap = configured_chunk_overlap(context.config)
         chunks: list[ChunkItem] = []
         for section in sections:
             # 每个源区段独立切分，避免跨标题拼接。
-            parts = split_text_by_token_budget(section.content, max_tokens, delimiter)
+            parts = split_text_by_token_budget(section.content, max_tokens, delimiter, overlap=overlap)
             for part in parts:
                 # 根据当前块及其来源区段组装检索元数据。
                 metadata = self._metadata(document, context, section, part, len(chunks), extra_metadata)
@@ -354,6 +357,7 @@ class MinerUChunker(PdfLLMChunker):
         std_no = extract_gb_standard_from_filename(document.filename) or ""
         chunks: list[ChunkItem] = []
         total = len(sections)
+        page_locations = PageLocations(document.page_sources)
 
         for idx, section in enumerate(sections):
             # 将章节级进度映射到任务进度区间，并通知上传/任务界面。
@@ -369,7 +373,7 @@ class MinerUChunker(PdfLLMChunker):
                 parse_method=PARSE_METHOD_MINERU,
             )
             # 将本章节的 LLM 结果转换为统一的 ChunkItem，并接续全局顺序编号。
-            chunks.extend(self._build_llm_chunk_items(document, context, llm_chunks, std_no, len(chunks)))
+            chunks.extend(self._build_llm_chunk_items(document, context, llm_chunks, std_no, len(chunks), page_locations))
 
         # 通知任务切分已完成，并记录本文件最终产生的块数。
         _notify(callback, 0.95, "mineru 分块完成")
@@ -383,16 +387,31 @@ class MinerUChunker(PdfLLMChunker):
         llm_chunks: list[dict[str, str]],
         std_no: str,
         start_order: int,
+        page_locations: PageLocations | None = None,
     ) -> list[ChunkItem]:
         items: list[ChunkItem] = []
+        overlap = configured_chunk_overlap(context.config)
+        previous_content = ""
         for offset, llm_chunk in enumerate(llm_chunks):
             # 统一块序号，清洗标题和正文，再按需加上国标编号前缀。
             order = start_order + offset + 1
             title = _normalize_mineru_title(llm_chunk.get("title") or "")
             content = (llm_chunk.get("content") or "").strip()
+            # Reuse raw text only within the current LLM section, including cached results.
+            tail = chunk_overlap_tail(previous_content, overlap)
+            previous_content = content
+            prepend_tail = bool(content and tail and not content.startswith(tail))
+            if prepend_tail:
+                content = f"{tail}\n\n{content}"
             weighted_content = _mineru_weighted_content(std_no, title, content)
             # 把 LLM 返回的标题、主题、条款引用等信息写入检索元数据。
             metadata = self._mineru_metadata(document, context, llm_chunk, title, weighted_content, std_no, order)
+            if page_locations is not None:
+                pages = page_locations.locate(previous_content)
+                if prepend_tail and pages:
+                    tail_pages = page_locations.locate(tail)
+                    pages = sorted(set(pages + tail_pages)) if tail_pages else []
+                metadata["page_nums_int"] = pages
             items.append(
                 ChunkItem(
                     content=weighted_content,
@@ -460,6 +479,7 @@ class OCRFluxChunker(MarkdownChunker):
         macbert = MacBERTChunker(
             model_name=context.config.get("macbert_model_name"),
             chunk_token_num=context.config.get("macbert_chunk_token_num"),
+            chunk_overlap=configured_chunk_overlap(context.config),
             parent_group_size=context.config.get("macbert_parent_group_size"),
         )
         items: list[ChunkItem] = []

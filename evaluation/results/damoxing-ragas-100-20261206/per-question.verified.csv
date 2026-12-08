@@ -1,0 +1,628 @@
+﻿id,question_type,user_input,reference,reference_pages,status,response,latency_s,first_token_s,candidate_page_numbers,page_numbers_used,vlm_fallback,cache_hit,context_precision,context_recall,faithfulness,answer_relevancy,factual_correctness,multimodal_faithfulness,retrieved_page_hit_at_3,retrieved_page_recall,page_hit_at_3,page_recall,error,scoring_errors
+q001,single_source,大模型通常需要多少参数量才被称为‘大模型’？,大模型通常需要参数量超过10亿才被称为‘大模型’。,[1],ok,"根据知识库内容，**大模型通常指参数量超过10亿（1B）的深度学习模型**。
+
+依据来源：  
+> “定义：大模型（Large Models）是指参数量巨大（**通常超过10亿**）的深度学习模型，能够处理复杂的任务……”  
+> ——《大模型入门.pdf》，ID: 0
+
+此外，文中列举的典型大模型参数规模进一步印证该门槛：  
+- GPT-3（1750亿）、Qwen1.5-72B（720亿）、DeepSeek-V3（6710亿）、Qwen2.5（超3000亿）等均远超10亿，符合“大模型”定义。  
+而ChatGLM-6B（6.2亿）被描述为“更小的版本”，隐含其未达主流大模型量级。
+
+因此，**10亿参数是知识库中明确提出的“大模型”基本门槛**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",70.173,65.568,"[1, 2, 3, 7, 4, 8, 9, 5, 6]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q002,single_source,大模型的核心架构是什么？,大模型的核心架构是Transformer架构，基于自注意力机制。,[1],ok,"大模型的核心架构是 **Transformer 架构**，其核心机制为 **自注意力（Self-Attention）**。
+
+依据知识库 Document 0：“1.2 大模型的技术基础”明确指出：  
+> “Transformer架构：基于自注意力机制，成为大模型的核心架构。”
+
+该架构自2017年提出（Document 0），因其并行化能力强、长程依赖建模效果好，成为后续几乎所有主流大模型（如GPT系列、LLaMA、Qwen、DeepSeek等）的底层基础。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",69.857,67.371,"[1, 2, 3, 8, 9, 7, 4, 5, 6]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q003,single_source,大模型具备哪三种核心特征？,大模型具备的三种核心特征是：大规模参数（参数量巨大，通常达到数十亿甚至数千亿）、预训练与微调（通过海量数据进行预训练，然后在特定任务上进行微调）、通用能力（具备强大的泛化能力，能够处理多种任务）。,[1],ok,"大模型具备以下三种核心特征（依据 Document: 0 和 Document: 1）：
+
+1. **大规模参数**：参数量巨大，通常超过10亿，可达数十亿甚至数千亿（Document: 1, §1.1）；  
+2. **预训练与微调范式**：先在海量数据上进行无监督预训练，再针对特定任务进行有监督微调（Document: 1, §1.1）；  
+3. **通用能力（强泛化性）**：具备跨任务、跨领域的广泛适应能力，可处理NLP、CV、多模态等多种复杂任务（Document: 1, §1.1；Document: 0, §5.2 “通用模型”）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",69.23,65.628,"[8, 9, 1, 2, 3, 4, 6, 7, 5]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q004,single_source,大模型在训练阶段依赖哪两类关键技术支撑？,大模型在训练阶段依赖的两类关键技术支撑是大规模数据（需要海量的高质量数据进行训练）和分布式计算（利用大规模GPU/TPU集群进行分布式训练）。,[2],ok,"大模型在训练阶段依赖以下两类关键技术支撑：
+
+1. **大规模分布式计算**：利用大规模GPU/TPU集群进行分布式训练，以应对模型参数量巨大（如GPT-3达1750亿参数、DeepSeek-V3达6710亿参数）带来的算力需求（来源：ID 1, ID 4）。
+
+2. **海量高质量数据**：依赖超大规模语料进行预训练，例如Llama-3使用超15T token语料（约为Llama-2的7倍），Qwen2.5整合多模态数据并支持百万token级上下文（来源：ID 0, ID 4）。
+
+这两项技术共同支撑了大模型的预训练过程，是其实现强大泛化与通用能力的基础[ID:1]。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.199,67.119,"[5, 6, 1, 2, 3, 4, 8, 9, 7]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q005,single_source,大模型能处理哪些典型任务类型？,大模型能处理的典型任务类型包括自然语言处理（NLP）、计算机视觉（CV）和多模态任务。,[1],ok,"大模型能处理的典型任务类型主要包括以下两类（依据知识库 Document: 0 和 Document: 1）：
+
+1. **生成类任务**：  
+   - 文本生成（如新闻写作、广告文案、对话回复）  
+   - 图像生成（如 DALL·E、Stable Diffusion 根据文本生成图像）  
+   - 视频生成（如 SORA）  
+   - 内容创作（含多模态内容，如图文协同生成）  
+   ▶ 典型模型：GPT-3/4、DALL·E、Stable Diffusion、Kimi、Qwen-VL  
+
+2. **推理类任务**：  
+   - 复杂逻辑分析与数学推理（如解题、证明）  
+   - 代码生成与调试（如 Codex、AlphaCode、DeepSeek-R1）  
+   - 科学问题解答、法律文书分析等专业领域推理  
+   ▶ 典型模型：Codex、AlphaCode、DeepSeek-R1、OpenAI-o1/o3、GLM-4  
+
+此外，多模态大模型（如 CLIP、PaLM-E、Qwen2.5、GPT-4o）还可统一处理**文本、图像、音频、视频**等多种模态的联合理解与生成任务（Document: 0, 1, 3, 4）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.465,68.966,"[1, 2, 3, 8, 9, 5, 6, 4, 7]",[],True,False,0.9166666666361111,1.0,0.8837209302325582,0.7001897515886656,0.0,,1.0,1.0,0.0,0.0,,{}
+q006,single_source,大模型的‘预训练与微调’具体指什么过程？,大模型的‘预训练与微调’是指通过海量数据进行预训练，然后在特定任务上进行微调。,[1],ok,"“预训练与微调”是大模型开发中的两个关键阶段：
+
+- **预训练（Pre-training）**：指在**海量、无标注的通用数据**（如网页文本、书籍、代码等）上，通过自监督学习目标（如语言建模、掩码预测）训练一个具有大规模参数（通常超10亿）的模型，使其习得语言理解、知识表征和基础推理等通用能力。这是大模型具备“通用能力”的基础（来源：ID 0）。
+
+- **微调（Fine-tuning）**：指在预训练模型基础上，使用**特定任务的小规模、有标注数据集**（如问答对、法律文书、代码注释等），对模型参数进行进一步训练或轻量调整（如LoRA、Adapter），使其适配下游任务（如对话、分类、代码生成），提升专业性与实用性（来源：ID 0）。
+
+该范式依赖于Transformer架构、大规模数据和分布式计算支撑[ID:0]，并被GPT、LLaMA、Qwen、DeepSeek等主流模型广泛采用（ID 1–3）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.477,69.848,"[1, 2, 3, 5, 6, 7, 4, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q007,single_source,大模型的通用能力体现在哪个方面？,大模型的通用能力体现在具备强大的泛化能力，能够处理多种任务。,[1],ok,"大模型的通用能力主要体现在其**强大的泛化能力，能够处理多种任务**[ID:1]。
+
+具体表现为：  
+- **跨任务适应性**：无需针对每个任务重新设计架构，即可通过提示（prompt）或微调完成文本生成、逻辑推理、代码编写、多模态理解等多种任务；  
+- **跨领域适用性**：既可用于通用场景（如GPT-4、DeepSeek、LLaMA等通用模型），也可适配行业场景（如医疗、法律等通过微调形成的行业模型）（ID: 0, 5.2–5.3）；  
+- **多模态支持**：部分通用大模型（如Qwen-VL、PaLM-E、GPT-4o）能统一处理文本、图像、音频、视频等多类型输入，体现底层表征的通用性（ID: 0, 2, 3）。
+
+依据来源：Document ID 1（“通用能力：具备强大的泛化能力，能够处理多种任务”）、ID 0（通用模型定义及典型例子）、ID 2与ID 3（多模态通用模型实例）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.256,66.455,"[8, 9, 1, 2, 3, 7, 4, 5, 6]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q008,single_source,训练大模型对数据质量有何要求？,训练大模型要求数据是高质量的。,[2],ok,"训练大模型对数据质量有**极高要求**，核心在于**海量、高质量、多样性与一致性**。依据知识库内容：
+
+- **大规模数据是技术基础之一**：文档0明确指出，“大规模数据：需要海量的高质量数据进行训练”[ID:0]；  
+- **数据规模与质量并重**：Llama-3使用“超过15T token的语料”[ID:1]，且强调是“优化训练数据”（LLaMA 2）、“高质量数据”（隐含于“预训练需海量高质量数据”的通用前提）；  
+- **数据影响模型能力**：GPT系列通过“在海量数据集上训练”实现接近人类水平表现[ID:0]；GLM-130B、Qwen等也均依赖大规模语料支撑性能对标（ID: 1, 2）。
+
+因此，低质量数据（如噪声多、偏见重、重复高、领域偏差大）会损害泛化能力、引发幻觉或对齐问题——虽知识库未直接描述负面情形，但“高质量”作为必要条件被反复强调，构成对数据质量的核心要求。
+
+✅ 简洁引用说明：  
+> 文档0指出“大规模数据：需要海量的高质量数据进行训练”；文档1提到Llama-3使用“超过15T token的语料”，Llama 2强调“优化训练数据”，印证高质量、大规模、多样性是大模型训练的基础前提。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.319,65.806,"[1, 2, 3, 5, 6, 7, 8, 9, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q009,single_source,分布式计算在大模型训练中用于什么目的？,分布式计算用于利用大规模GPU/TPU集群进行分布式训练。,[2],ok,"分布式计算在大模型训练中主要用于**支持大规模模型的高效训练**，具体目的是：
+
+- **应对海量参数与数据的计算需求**：大模型参数量常达数十亿至数千亿[ID:0]，单设备无法承载，需利用GPU/TPU集群并行分担计算负载；  
+- **加速训练过程**：通过数据并行、模型并行或流水线并行等策略，显著缩短训练时间；  
+- **支撑海量高质量数据训练**：大模型依赖“大规模数据”进行预训练[ID:0]，分布式系统可高效加载、处理TB/PB级语料。
+
+> 依据来源：Document ID: 0 —— “大模型的技术基础”部分明确指出：“分布式计算：利用大规模GPU/TPU集群进行分布式训练。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.333,69.134,"[1, 2, 3, 5, 6, 8, 9, 7, 4]",[],True,False,0.9999999999,1.0,,0.9694314243150143,,,1.0,1.0,0.0,0.0,,"{""faithfulness"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q010,single_source,大模型的参数量规模通常达到什么量级？,大模型的参数量通常达到数十亿甚至数千亿。,[1],ok,"大模型的参数量通常**超过10亿（1B）**，常见规模从**数十亿到数千亿**不等。例如：
+
+- GPT-3：1750亿参数[ID:2]  
+- Qwen1.5-72B：720亿参数[ID:1]  
+- DeepSeek-V3：6710亿参数（其中370亿活跃参数）[ID:1]  
+- Qwen2.5系列：参数规模突破**3000亿**[ID:1]  
+
+知识库明确指出：“大模型（Large Models）是指参数量巨大（**通常超过10亿**）的深度学习模型”[ID:0]。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",77.222,67.864,"[1, 2, 3, 7, 5, 6, 8, 9, 4]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q011,single_source,大型语言模型演进历程中，哪一年提出了Transformer架构？,Transformer架构于2017年提出。,[3],ok,"2017年提出了Transformer架构。
+
+依据：知识库文档ID 0中明确指出：“从2017年Transformer架构的提出到2025年DeepSeek-R1的发展……”；并进一步说明：“1. Transformers (2017)：Transformer架构的引入为构建大规模高效模型奠定了基础”。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",97.852,96.494,"[1, 2, 3, 4, 5, 6, 7, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q012,single_source,Transformer架构的引入为构建大规模高效模型奠定了什么基础？,Transformer架构的引入为构建大规模高效模型奠定了基础。,[3],ok,"Transformer架构的引入为构建大规模高效模型奠定了**基础性技术架构基础**，具体体现在：
+
+- 它基于**自注意力机制**（self-attention），使模型能够并行处理长距离依赖关系，显著提升训练效率与建模能力；  
+- 成为大模型的**核心架构**，支撑了后续GPT、LLaMA、GLM、Qwen等主流大模型的构建与发展；  
+- 使模型具备前所未有的**精确性和灵活性**，能高效处理复杂任务（如语言理解、生成、多模态融合等）【来源：Document 0, ID: 0】。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",116.401,113.507,"[1, 2, 3, 5, 6, 4, 7, 8, 9]",[],True,False,0.8333333332916666,1.0,0.8333333333333334,0.9412706302512764,0.0,,1.0,1.0,0.0,0.0,,{}
+q013,single_source,GPT模型是在哪一年发布的？,GPT模型于2018年发布。,[3],ok,"GPT模型于**2018年**发布。
+
+依据：知识库中 Document 0 明确指出：“GPT (2018) ：这一模型展示了规模在AI中的变革性力量……”[ID:0]。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",102.696,101.548,"[1, 2, 3, 4, 5, 6, 8, 9, 7]",[],True,False,0.9999999999,1.0,0.3333333333333333,0.9956968993201002,0.67,,1.0,1.0,0.0,0.0,,{}
+q014,single_source,GPT模型证明了什么关于AI规模的关键作用？,GPT模型证明了规模在AI中的变革性力量，即通过在海量数据集上训练的巨大模型，可以在广泛的应用场景中实现接近人类水平的表现，为AI能力设定了新的基准。,[3],ok,"GPT模型（特别是GPT-2和GPT-3）证明了**模型规模（参数量与训练数据量）是提升AI通用能力的关键驱动力**。知识库明确指出：
+
+> “GPT (2018)：这一模型展示了**规模在AI中的变革性力量**，证明了通过在海量数据集上训练的巨大模型，可以在广泛的应用场景中实现**接近人类水平的表现**，为AI能力设定了新的基准。”[ID:0]
+
+该结论得到以下支撑：
+- GPT-3达1750亿参数，显著超越前代，带来质变级的文本生成、零样本/少样本泛化能力；
+- 其成功验证了“**更大规模 → 更强涌现能力**”的范式，推动行业转向以扩大参数、数据、算力为核心的LLM发展路径。
+
+因此，GPT系列确立了“**规模即能力**”这一AI发展关键共识。（ID: 0, ID: 3）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",100.315,95.661,"[1, 2, 3, 5, 6, 8, 9, 4, 7]",[],True,False,0.9999999999,1.0,0.36363636363636365,0.5832743909034337,0.44,,1.0,1.0,0.0,0.0,,{}
+q015,single_source,根据资料，大型语言模型演进历程的四个里程碑式成就中，第一个是什么？,第一个里程碑式成就是Transformers（2017），即Transformer架构的引入。,[3],ok,"第一个里程碑式成就是：**Transformers（2017）**，即Transformer架构的提出。  
+依据资料ID: 0：“从2017年Transformer架构的提出到2025年DeepSeek-R1的发展……这一历程由四个里程碑式的成就所定义：1. Transformers (2017)：Transformer架构的引入为构建大规模高效模型奠定了基础……”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",84.781,82.819,"[1, 2, 3, 4, 5, 6, 8, 9, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q016,single_source,资料中提到的DeepSeek-R1模型发展完成于哪一年？,DeepSeek-R1模型发展完成于2025年。,[3],ok,"根据资料，DeepSeek-R1模型发展完成于**2025年**。
+
+依据来源：  
+Document 1[ID:1]明确指出：  
+> “5. DeepSeek-R1 (2025) ：DeepSeek-R1通过采用「专家混合」（MoE）、「多头潜在注意力」（MLA）以及「多标记预测」（MTP）……”  
+
+该时间标注在模型名称后括号中，属官方演进里程碑表述，为直接依据。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",109.346,106.809,"[1, 2, 3, 4, 8, 9, 5, 6, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q017,single_source,Transformer架构使模型在处理复杂任务时具备哪两种关键能力？,Transformer架构使模型在处理复杂任务时具备前所未有的精确性和灵活性。,[3],ok,"根据知识库内容，Transformer架构使模型在处理复杂任务时具备以下两种关键能力：
+
+1. **前所未有的精确性和灵活性**：文档 ID: 0 明确指出，“Transformer架构的引入为构建大规模高效模型奠定了基础，使其能够以**前所未有的精确性和灵活性**处理复杂任务”。
+
+2. **强大的序列建模与长程依赖捕捉能力**（隐含于自回归特性）：文档 ID: 3 提到，“GPT的自回归特性使其在文本生成方面表现出色，成功捕捉了自然语言中的**序列依赖关系**”，而该特性直接源于其采用的**仅解码器Transformer架构**。这表明Transformer（尤其是解码器结构）赋予模型对序列结构和长程上下文依赖的建模能力。
+
+✅ 引用依据：  
+- “Transformers (2017)：Transformer架构的引入为构建大规模高效模型奠定了基础，使其能够以前所未有的精确性和灵活性处理复杂任务。”[ID:0]  
+- “GPT的自回归特性……成功捕捉了自然语言中的序列依赖关系……彰显了仅解码器Transformer架构的潜力。”[ID:3]<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",107.247,101.638,"[1, 2, 3, 5, 6, 8, 9, 4, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q018,single_source,GPT模型在哪些方面实现了接近人类水平的表现？,GPT模型在广泛的应用场景中实现了接近人类水平的表现。,[3],ok,"GPT模型（尤其是GPT系列，如GPT-3及后续版本）在**广泛的应用场景中实现了接近人类水平的表现**，主要体现在以下方面（依据知识库 Document: 大模型入门.pdf ID: 1 和 ID: 2）：
+
+- **自然语言理解与生成能力**：得益于Transformer架构和自回归特性，GPT能精准捕捉文本序列依赖关系，在文本生成、对话系统、内容创作等任务中表现优异（ID: 3, ID: 4.1）；  
+- **多任务泛化能力**：作为通用模型，GPT-4等支持跨领域任务（如问答、摘要、翻译、逻辑推理），展现出强泛化性（ID: 1.1, ID: 2.5.2）；  
+- **多模态交互能力**：GPT-4o等多模态版本整合文本、图像、音频、视频，实现更自然、丰富的交互体验[ID:3]；  
+- **特定专业领域应用**：例如GPT-4在部分评测中接近或媲美人类专家水平（如Qwen1.5-72B-Chat“表现非常接近GPT-4”，间接印证其能力基准）[ID:4]。
+
+> 注：知识库明确指出：“GPT (2018) 展示了规模在AI中的变革性力量……在广泛的应用场景中实现接近人类水平的表现”[ID:1]。但未具体列举如法律、医疗等细分领域的人类级表现，该结论仅限于通用语言任务与多模态交互范畴。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",111.723,104.171,"[5, 6, 1, 2, 3, 8, 9, 4, 7]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q019,single_source,GPT的自回归特性主要在哪个方面表现出色？,GPT的自回归特性主要在文本生成方面表现出色。,[4],ok,GPT的自回归特性主要在**文本生成方面表现出色**，成功捕捉了自然语言中的序列依赖关系（来源：Document 0）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>,107.118,106.564,"[4, 5, 6, 1, 2, 3, 8, 9, 7]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""BadRequestError"", ""factual_correctness"": ""InstructorRetryException""}"
+q020,single_source,仅解码器Transformer架构的潜力在哪一模型的设计中得到彰显？,仅解码器Transformer架构的潜力在GPT的设计中得到彰显。,[4],ok,"仅解码器Transformer架构的潜力在 **GPT系列模型** 的设计中得到彰显。
+
+依据知识库[ID:1]：“GPT的自回归特性使其在文本生成方面表现出色，成功捕捉了自然语言中的序列依赖关系。这一设计不仅彰显了**仅解码器Transformer架构的潜力**，还为GPT系列的发展奠定了坚实基础……”
+
+该描述明确指出，GPT通过其自回归、仅解码器（decoder-only）的Transformer结构，在文本生成和序列建模上展现出强大能力，从而凸显了该架构的核心优势。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",107.393,104.76,"[1, 2, 3, 4, 5, 6, 7, 8, 9]",[],True,False,0.94999999997625,1.0,1.0,0.7928761298080955,0.75,,0.0,1.0,0.0,0.0,,{}
+q021,single_source,GPT-4o这类模型被称为什么类型的模型？,GPT-4o这类模型被称为多模态大型语言模型（MLLMs）。,[4],ok,"GPT-4o这类模型被称为**多模态大型语言模型（MLLMs）**。
+
+依据知识库 Document 0 第3条：“GPT4o，PT-4o这样的多模态大型语言模型（MLLMs）通过将文本、图像、音频和视频整合到统一系统中重新定义了AI。”  
+该描述明确将其归类为**多模态大型语言模型（MLLMs）**，强调其能统一处理多种模态数据（文本、图像、音频、视频），超越传统单模态语言模型的能力。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.35,62.996,"[4, 8, 9, 1, 2, 3, 7, 5, 6]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q022,single_source,GPT-4o等多模态大型语言模型如何重新定义人工智能？,GPT-4o等多模态大型语言模型通过将文本、图像、音频和视频整合到统一系统中重新定义了人工智能。,[4],ok,GPT-4o等多模态大型语言模型（MLLMs）通过**将文本、图像、音频和视频整合到统一系统中**，重新定义了人工智能（见文档0第3条）。这种融合突破了传统单模态语言模型的边界，不仅扩展了模型的感知与理解能力，还实现了**更丰富的交互方式**（如实时语音对话、图文联合推理）和**更复杂的问题解决能力**（如跨模态推理、多步指令执行）。其核心在于构建统一表征空间，使AI能像人类一样协同处理多种信息源，标志着AI从“语言智能”迈向“具身化、情境化智能”的关键演进。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>,65.925,62.85,"[4, 1, 2, 3, 7, 5, 6, 8, 9]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q023,single_source,OpenAI o1-preview发布于哪一年？,OpenAI o1-preview发布于2024年。,[4],ok,"OpenAI o1-preview 发布于 **2024年**。
+
+依据：知识库 Document ID: 1 中明确指出：“OpenAI o1 (2024)：OpenAI发布的o1-preview标志着人工智能能力的重大飞跃……”（来源：《大模型入门.pdf》）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.178,62.88,"[5, 6, 4, 1, 2, 3, 8, 9, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q024,single_source,OpenAI o1-preview在哪些具体任务类型上展现出重大飞跃？,OpenAI o1-preview在解决复杂推理任务（如数学和编程）方面展现出重大飞跃。,[4],ok,"根据知识库内容，OpenAI o1-preview 在**解决复杂推理任务**上展现出重大飞跃，具体包括：
+
+- **数学任务**  
+- **编程任务**  
+
+依据来源：文档 ID: 1 指出：“OpenAI o1-preview 标志着人工智能能力的重大飞跃，尤其是在解决复杂推理任务（如数学和编程）方面。” 并进一步说明其采用「长链思维」（Long CoT），通过内部推理轨迹实现问题分解、自我批判与方案探索（内容见 ID: 1 和 ID: 0 中对 OpenAI-o1 的描述）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.075,62.335,"[5, 6, 4, 1, 2, 3, 7, 8, 9]",[],True,False,,1.0,0.7,0.9565213005170611,0.6,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException""}"
+q025,single_source,与传统大语言模型不同，推理模型采用的内部推理机制被称为什么？,与传统大语言模型不同，推理模型采用的内部推理机制被称为「长链思维」（Long CoT）。,[4],ok,"与传统大语言模型不同，推理模型采用的内部推理机制被称为**「长链思维」（Long Chain-of-Thought, Long CoT）**。
+
+依据：知识库 Document ID: 2 指出：“推理模型采用了「长链思维」（Long CoT）——即内部的推理轨迹，使模型能够通过分解问题、批判自己的解决方案并探索替代方案来‘思考’问题。这些CoTs对用户是隐藏的，用户看到的是一个总结性的输出。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.083,62.772,"[1, 2, 3, 5, 6, 4, 8, 9, 7]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q026,single_source,「长链思维」（Long CoT）对用户是否可见？,「长链思维」（Long CoT）对用户是隐藏的。,[4],ok,"「长链思维」（Long CoT）对用户**不可见**。
+
+依据知识库 Document 4 中第4条明确指出：  
+> “这些CoTs对用户是隐藏的，用户看到的是一个总结性的输出。”
+
+该描述直接说明，Long CoT 是模型内部的推理轨迹（如分解问题、自我批判、探索替代方案等），仅用于增强推理过程，**不向用户展示中间步骤**，最终仅返回凝练的结论性输出。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.829,62.533,"[4, 5, 6, 8, 9, 1, 2, 3, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q027,single_source,GPT-4支持哪些类型的输入？,GPT-4支持多模态输入。,[5],ok,"GPT-4支持**多模态输入**，包括**文本、图像、音频和视频**。
+
+依据来源：  
+- Document ID: 0 中明确指出：“GPT-4：支持多模态输入，上下文窗口扩展至128k。”  
+- Document ID: 4 进一步说明：“GPT-4o（或 PT-4o）这样的多模态大型语言模型（MLLMs）通过将**文本、图像、音频和视频**整合到统一系统中重新定义了AI。”
+
+✅ 注意：基础版 GPT-4 主要支持文本和图像输入；GPT-4o 是其优化版本，原生支持文本、语音（音频）、图像等更丰富的模态，并具备低延迟实时交互能力（该细节虽未在知识库中展开，但“文本、图像、音频、视频”的多模态支持已由ID:4明确列出）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.986,62.757,"[5, 6, 8, 9, 7, 1, 2, 3, 4]",[],True,False,0.9999999999,1.0,,0.8771576230543148,0.29,,1.0,1.0,0.0,0.0,,"{""faithfulness"": ""InstructorRetryException""}"
+q028,single_source,LLaMA系列中哪一代模型首次明确支持8K长文本？,LLaMA系列中Llama-3首次明确支持8K长文本。,[5],ok,"Llama-3 是 LLaMA 系列中**首次明确支持 8K 长文本**的一代模型。
+
+依据来自知识库 Document 0：  
+> “Llama-3：支持8K长文本，并采用了一个编码效率更高的tokenizer，词表大小为128K。”
+
+该描述在 LLaMA 系列各代（LLaMA、LLaMA 2、Llama-3）中**仅 Llama-3 明确提及“支持8K长文本”**；而 LLaMA 和 LLaMA 2 仅提到“支持更长的上下文窗口”，未给出具体数值。因此，Llama-3 是首代明确支持 8K 上下文的 LLaMA 模型。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.289,62.615,"[5, 6, 8, 9, 1, 2, 3, 7, 4]",[],True,False,0.9999999999,1.0,,0.8977707653918602,,,1.0,1.0,0.0,0.0,,"{""faithfulness"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q029,single_source,GPT-3的参数量是多少？,GPT-3的参数量是1750亿参数。,[5],ok,"GPT-3的参数量是**1750亿**（175B）。  
+依据来源：文档 ID: 2（《大模型入门.pdf》第3.1节 “GPT系列（OpenAI）”）明确指出：“GPT-3：1750亿参数，强大的文本生成能力。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.549,62.973,"[1, 2, 3, 7, 5, 6, 8, 9, 4]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q030,single_source,Llama-3的训练语料量是Llama-2的多少倍以上？,Llama-3的训练语料量是Llama-2的7倍以上。,[5],ok,"根据知识库内容（Document: 大模型入门.pdf，ID: 0），Llama-3“使用了超过15T token的语料，Llama 2的7倍还多”。
+
+✅ 结论：**Llama-3的训练语料量是Llama-2的7倍以上**。  
+（依据原文：“超过15T token……Llama 2的7倍还多”）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.747,62.976,"[5, 6, 1, 2, 3, 7, 8, 9, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q031,single_source,OpenAI-o1和OpenAI-o3模型的核心优势体现在哪些任务上？,OpenAI-o1和OpenAI-o3模型的核心优势体现在复杂数学和编程任务上。,[5],ok,"OpenAI-o1（应为 **o1-preview**，知识库中未提“o3”，疑为笔误）的核心优势体现在**复杂数学和编程任务**上，其关键能力源于采用「长链思维」（Long Chain-of-Thought, Long CoT）机制，通过内部结构化推理轨迹（如问题分解、自我批判、探索替代方案）实现深度推理，而用户仅看到最终总结性输出。
+
+依据来源：  
+- Document 0：*“OpenAI-o1和OpenAI-o3：推理模型通过结构化的内部推理过程提供了卓越的问题解决能力，并在复杂数学和编程任务中树立了新的标杆。”*  
+- Document 4：*“OpenAI o1 (2024) ……标志着人工智能能力的重大飞跃，尤其是在解决复杂推理任务（如数学和编程）方面。”*  
+- Document 4 进一步说明：*“与传统LLMs不同，推理模型采用了‘长链思维’（Long CoT）……使模型能够通过分解问题、批判自己的解决方案并探索替代方案来‘思考’问题。”*
+
+注：知识库中**未出现“OpenAI-o3”** 的具体描述（Document 0 提及但无细节），所有明确技术阐释均指向 **o1/o1-preview**；“o3”可能为混淆或错误引用，无法从给定资料确认其存在或能力。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.941,62.586,"[5, 6, 4, 1, 2, 3, 8, 9, 7]",[],True,False,0.99999999995,1.0,0.9259259259259259,0.731780659120143,0.15,,1.0,1.0,0.0,0.0,,{}
+q032,single_source,LLaMA系列中哪一代模型强调‘开源’属性并提供从7B到65B多种参数量版本？,LLaMA系列中初代LLaMA模型强调‘开源’属性并提供从7B到65B多种参数量版本。,[5],ok,"LLaMA（第一代）强调“开源”属性，并提供从7B到65B多种参数量版本。
+
+依据：文档 ID: 1 中明确指出：  
+> **LLaMA：开源大模型，参数量从7B到65B，注重高效推理。**  
+
+该描述直接对应问题中的两个关键点——“开源”属性与“7B到65B多种参数量版本”，且属于LLaMA系列的初代（即LLaMA，非LLaMA 2或Llama-3）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.117,62.65,"[4, 5, 6, 1, 2, 3, 8, 9, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q033,single_source,Llama-3的词表大小是多少？,Llama-3的词表大小是128K。,[5],ok,"Llama-3的词表大小为**128K**（即128,000）。  
+依据来源：文档 ID: 0 中明确指出：“Llama-3：……采用了一个编码效率更高的tokenizer，**词表大小为128K**。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",63.756,62.308,"[5, 6, 8, 9, 4, 7, 1, 2, 3]",[],True,False,0.9999999999,1.0,0.5,0.8529261752999121,0.67,,1.0,1.0,0.0,0.0,,{}
+q034,single_source,GPT-4的上下文窗口大小是多少？,GPT-4的上下文窗口大小是128k。,[5],ok,"GPT-4的上下文窗口扩展至**128k**。
+
+依据：知识库文档 ID: 0 中明确指出：“GPT-4：支持多模态输入，上下文窗口扩展至128k。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",63.84,62.891,"[5, 6, 7, 4, 1, 2, 3, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q035,single_source,LLaMA 2相比初代LLaMA在训练数据方面做了什么优化？,LLaMA 2相比初代LLaMA在训练数据方面做了优化训练数据的优化。,[5],ok,"根据知识库内容，LLaMA 2相比初代LLaMA**优化了训练数据**，并**支持更长的上下文窗口**（见 Document 0, 3.2 节）。
+
+原文依据：  
+> “LLaMA 2：优化训练数据，支持更长的上下文窗口。”（Document: 大模型入门.pdf, ID: 0）  
+
+知识库未进一步说明训练数据优化的具体方式（如数据来源、清洗策略或规模变化），仅明确指出“优化训练数据”是其关键改进之一。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.18,62.734,"[5, 6, 8, 9, 1, 2, 3, 7, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q036,single_source,Llama-3使用的训练token总量超过多少？,Llama-3使用的训练token总量超过15T。,[5],ok,"Llama-3使用的训练token总量**超过15T（即15万亿）token**。  
+依据来源：文档 ID: 0 中明确指出：“Llama-3……使用了超过15T token的语料，Llama 2的7倍还多。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.159,62.655,"[5, 6, 1, 2, 3, 7, 8, 9, 4]",[],True,False,,1.0,0.3333333333333333,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q037,single_source,零一万物的01模型在中文场景优化方面有何特点？,零一万物的01模型专注于中文场景优化，参数量达100B。,[6],ok,"零一万物的 **01模型** 专注于**中文场景优化**，参数量达**100B**（见知识库 Document 0, 3.3 节）。其特点包括：
+
+- **中文能力强化**：专为中文语言理解与生成任务优化，相较通用大模型在中文语义、语法、习惯表达等方面表现更优；  
+- **任务适配性**：后续版本如 **01-Pro** 进一步支持**多轮对话**与**复杂任务处理**，体现对中文交互场景（如客服、政务、教育）的深度适配；  
+- **多模态扩展**：衍生模型 **Yi-VL-6B / Yi-VL-34B** 支持**中英双语图文理解**，提升中文多模态应用能力（如图文检索、跨模态推理）。
+
+> ✅ 依据来源：Document 0（《大模型入门.pdf》第3.3节）：“01：专注于中文场景优化，参数量达100B。01-Pro：支持多轮对话与复杂任务处理。Yi-VL-6B、Yi-VL-34B：图文对，是中英双语的，提升多语言、多模态的能力”。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.947,62.816,"[5, 6, 4, 1, 2, 3, 8, 9, 7]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q038,single_source,Yi-VL-6B和Yi-VL-34B属于哪一类模型，具备哪些语言与模态能力？,Yi-VL-6B和Yi-VL-34B属于图文对模型，具备中英双语能力，支持多语言和多模态。,[6],ok,"Yi-VL-6B 和 Yi-VL-34B 属于**多模态大模型**（Multimodal Large Language Models, MLLMs），具体归类为**图文理解与生成模型**。
+
+依据知识库（Document: 0）：
+> “Yi-VL-6B、Yi-VL-34B：图文对，是中英双语的，提升多语言、多模态的能力”
+
+其能力特点如下：
+
+- **语言能力**：支持**中英双语**，具备跨语言理解与生成能力；  
+- **模态能力**：支持**文本 + 图像**模态，即能处理图文对（image-text pairs），实现图文联合理解（如视觉问答、图像描述、跨模态检索等）；  
+- **定位**：属于零一万物（01系列）的多模态扩展型号，旨在增强多语言与多模态协同能力。
+
+✅ 注：虽未明确提及是否支持音频/视频，但根据定义和上下文，“多模态”在此特指**图文模态**，符合主流VL（Vision-Language）模型范式。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.3,63.061,"[5, 6, 1, 2, 3, 4, 8, 9, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q039,single_source,GLM-130B的训练起始时间和主要性能目标分别是什么？,GLM-130B的训练起始时间是2021年，主要性能目标是匹配或超过GPT-3 (davinci) 的性能。,[6],ok,"根据知识库内容（Document ID: 0）：
+
+- **训练起始时间**：GLM-130B于**2021年**开始训练。  
+- **主要性能目标**：目标是**匹配或超过GPT-3 (davinci) 的性能**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.39,63.109,"[5, 6, 7, 4, 2, 1, 8, 9, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q040,single_source,ChatGLM-6B的参数量具体是多少，适用于哪些部署场景？,ChatGLM-6B的参数量具体是6.2亿，适用于更快速的迭代和本地部署。,[6],ok,"ChatGLM-6B 的参数量为 **6.2亿（620 million）**，属于轻量级大模型（来源：Document ID: 0, “GLM系列”部分）。
+
+它适用于 **更快速的迭代开发和本地部署** 场景，尤其适合算力受限的环境，如单卡消费级GPU（如RTX 3090/4090）或边缘设备上的推理与微调（来源：Document ID: 0, “ChatGLM-6B：一个更小的版本，包含6.2亿参数，适用于更快速的迭代和本地部署。”）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.791,63.084,"[5, 6, 1, 2, 3, 7, 8, 9, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q041,single_source,ChatGLM2-6B和ChatGLM3-6B是在哪个基础模型上改进的，发布时间有何共同特征？,ChatGLM2-6B和ChatGLM3-6B是在GLM-6B基础上改进的，均在2023年发布。,[6],ok,"ChatGLM2-6B和ChatGLM3-6B均是在**ChatGLM-6B**基础上进行改进的（见Document 0, §3.4 GLM系列）。
+
+其发布时间具有共同特征：**均于2023年发布**（Document 0明确指出：“ChatGLM2-6B和ChatGLM3-6B：在GLM-6B基础上进行改进，分别在2023年发布。”）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.507,62.297,"[5, 6, 1, 2, 3, 4, 8, 9, 7]",[],True,False,0.9999999999,1.0,1.0,0.9773710641256489,0.67,,1.0,1.0,0.0,0.0,,{}
+q042,single_source,GLM-4系列模型支持的最大上下文长度是多少？,GLM-4系列模型支持的最大上下文长度是128K。,[6],ok,"GLM-4系列模型支持的最大上下文长度为**128K**。
+
+依据来源：  
+Document 0（《大模型入门.pdf》）中明确指出：“GLM-4：最新一代模型，支持128K上下文长度，包括GLM-4、GLM-4-Air和GLM-4-9B。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",63.827,62.357,"[5, 6, 4, 7, 1, 2, 3, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q043,single_source,01-Pro模型相比基础01模型，在交互与任务处理能力上有何增强？,01-Pro模型支持多轮对话与复杂任务处理，相比基础01模型在交互与任务处理能力上显著增强。,[6],ok,"根据知识库内容（Document: 大模型入门.pdf，ID: 0，第3.3节），**01-Pro模型相比基础01模型的主要增强在于支持多轮对话与复杂任务处理能力**。
+
+原文明确指出：  
+> “01-Pro：支持多轮对话与复杂任务处理。”
+
+而基础01模型仅被描述为“专注于中文场景优化，参数量达100B”，未提及多轮对话或复杂任务能力。因此，01-Pro的升级重点是**交互深度（多轮对话）和任务广度/难度（复杂任务处理）**，体现了从单次响应向连贯、上下文感知、任务导向型智能体的演进。
+
+✅ 引用依据：Document 0, Section 3.3 — “01-Pro：支持多轮对话与复杂任务处理。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.215,62.239,"[5, 6, 1, 2, 3, 4, 8, 9, 7]",[],True,False,0.9999999999,0.5,0.4444444444444444,0.9555835492728854,0.62,,1.0,1.0,0.0,0.0,,{}
+q044,single_source,GLM-4系列包含哪三个具体型号？,GLM-4系列包含GLM-4、GLM-4-Air和GLM-4-9B三个具体型号。,[6],ok,"GLM-4系列包含以下三个具体型号：**GLM-4、GLM-4-Air 和 GLM-4-9B**。  
+依据来源：文档 ID: 0 中明确指出：“GLM-4：最新一代模型，支持128K上下文长度，包括GLM-4、GLM-4-Air和GLM-4-9B。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.38,62.754,"[5, 6, 7, 4, 8, 9, 1, 2, 3]",[],True,False,0.9999999999,1.0,0.8,0.909196103484922,0.5,,1.0,1.0,0.0,0.0,,{}
+q045,single_source,对比01和ChatGLM-6B，二者参数量级是否存在数量级差异？,存在数量级差异：01模型参数量达100B（即1000亿），ChatGLM-6B参数量为6.2亿，二者相差约三个数量级。,[6],ok,"是的，**01和ChatGLM-6B在参数量级上存在显著的数量级差异**。
+
+依据知识库：
+
+- **01**（零一万物）：参数量达 **100B**（即1000亿参数）【ID: 0, 3.3节】  
+- **ChatGLM-6B**（清华智源）：包含 **6.2亿参数**（即约0.62B）【ID: 0, 3.4节】
+
+对比可见：  
+- 01 ≈ **100 × 10⁹** 参数  
+- ChatGLM-6B ≈ **6.2 × 10⁸** 参数  
+→ 01的参数量约为ChatGLM-6B的 **160倍**，二者相差**一个数量级（10倍）以上**，实际跨越**两个数量级**（从10⁸级到10¹¹级）。
+
+✅ 结论：存在明确的数量级差异（01为百亿级，ChatGLM-6B为亿级）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",67.672,62.597,"[5, 6, 1, 2, 3, 7, 8, 9, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q046,single_source,Qwen系列大模型中，参数规模最小的版本是多少？,Qwen系列大模型中，参数规模最小的版本是18亿参数。,[7],ok,"Qwen系列大模型中，参数规模最小的版本是**18亿参数**。
+
+依据：知识库文档0中明确指出：“Qwen系列大模型：包含多个不同参数规模的版本，从**18亿到720亿参数**，满足不同应用场景的需求。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.248,62.931,"[7, 1, 2, 3, 4, 5, 6, 8, 9]",[],True,False,0.9999999999,1.0,1.0,0.9984675931660068,0.8,,1.0,1.0,0.0,0.0,,{}
+q047,single_source,Qwen1.5-72B-Chat在评测中表现接近哪款主流闭源模型？,Qwen1.5-72B-Chat在评测中表现非常接近GPT-4。,[7],ok,Qwen1.5-72B-Chat在评测中表现非常接近**GPT-4**（来源：《大模型入门.pdf》，ID: 0，3.5节）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>,63.419,62.592,"[7, 2, 1, 8, 4, 9, 5, 3, 6]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q048,single_source,Qwen2系列大模型采用的注意力机制优化技术是什么？,Qwen2系列大模型采用GQA（分组查询注意力）作为注意力机制优化技术。,[7],ok,"Qwen2系列大模型采用的注意力机制优化技术是**GQA（Grouped-Query Attention，分组查询注意力）**。
+
+依据来源：  
+Document ID: 3 中明确指出：“Qwen2系列大模型：所有尺寸的模型都使用了GQA（分组查询注意力），带来推理加速和显存占用降低的明显优势……”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.08,62.45,"[1, 2, 3, 5, 6, 4, 7, 8, 9]",[],True,False,0.249999999975,1.0,1.0,0.9999999999999996,0.5,,0.0,1.0,0.0,0.0,,{}
+q049,single_source,Qwen-VL多模态大模型的核心能力是什么？,Qwen-VL多模态大模型的核心能力是感知和理解文本与图像，实现强大的多模态理解能力。,[7],ok,Qwen-VL多模态大模型的核心能力是**感知和理解文本与图像，实现强大的多模态理解能力**，并在多个基准测试中创造了新记录（来源：Document 0）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>,64.139,62.835,"[7, 8, 9, 1, 2, 3, 5, 6, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q050,single_source,Qwen2.5系列大模型的参数规模是否超过3000亿？,是的，Qwen2.5系列大模型的参数规模突破3000亿。,[7],ok,"是的，Qwen2.5系列大模型的参数规模**突破3000亿**。
+
+依据来自知识库文档0（《大模型入门.pdf》第3.5节）：  
+> “Qwen2.5系列大模型：参数规模突破3000亿，采用MOE架构，整合视觉、语言、文本等多模态，支持单次百万token级上下文，部分性能比肩GPT-4 Turbo。”
+
+该表述明确指出其参数规模“突破3000亿”，即**超过3000亿**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.44,62.901,"[7, 1, 2, 3, 5, 6, 4, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q051,single_source,DeepSeek-V3模型的总参数量和活跃参数量分别是多少？,DeepSeek-V3模型的总参数量为6710亿个，活跃参数量为370亿个。,[7],ok,"根据知识库内容（Document ID: 1）：
+
+DeepSeek-V3 模型的**总参数量为 6710 亿**，其中**活跃参数量为 370 亿**。
+
+> 引用原文：“DeepSeek-V3：包含6710亿个参数，其中370亿个活跃参数，并采用专家混合（MoE）架构……”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.319,62.752,"[1, 2, 3, 7, 5, 6, 8, 9, 4]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q052,single_source,DeepSeek-V3采用的模型架构类型是什么？,DeepSeek-V3采用专家混合（MoE）架构。,[7],ok,"DeepSeek-V3采用的是**专家混合（MoE）架构**。
+
+依据：知识库文档0中明确指出：“DeepSeek-V3：包含6710亿个参数，其中370亿个活跃参数，并采用专家混合（MoE）架构，将模型划分为专门处理数学和编码等任务的组件……”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.888,63.517,"[7, 1, 2, 3, 8, 9, 5, 6, 4]",[],True,False,0.9999999999,1.0,0.6,0.963101044178449,0.4,,1.0,1.0,0.0,0.0,,{}
+q053,single_source,DeepSeek-R1模型经历了哪些关键训练阶段？,DeepSeek-R1模型经历了多个微调和RL阶段，包括拒绝采样和第二轮RL训练。,[7],ok,"DeepSeek-R1模型经历了**多个微调和强化学习（RL）阶段**，具体包括：
+
+- **拒绝采样（Rejection Sampling）**  
+- **第二轮强化学习（RL）训练**  
+
+这些阶段旨在提升其**通用能力**与**和人类偏好的一致性**[ID:2]。  
+此外，知识库还指出，DeepSeek-R1结合了**多阶段强化学习算法**，并采用如MoE、MLA、MTP等技术优化推理过程，同时将运营成本降低高达50倍[ID:3]。
+
+> ✅ 引用依据：  
+> - ID: 2：“DeepSeek-R1：经历了多个微调和RL阶段，包括拒绝采样和第二轮RL训练，以提高其通用能力和与人类偏好的一致性。”  
+> - ID: 3：“DeepSeek-R1通过采用……高效的多阶段强化学习（RL）训练算法，实现了推理过程优化……”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",67.083,62.612,"[5, 6, 1, 2, 3, 7, 4, 8, 9]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q054,single_source,蒸馏版DeepSeek-R1的参数范围是多少？,蒸馏版DeepSeek-R1的参数范围是从15亿到700亿。,[7],ok,"蒸馏版DeepSeek-R1的参数范围是**15亿到700亿**。  
+依据来源：文档 ID: 0（《大模型入门.pdf》）中明确指出：“蒸馏DeepSeek模型：DeepSeek开发了较小的、蒸馏版的DeepSeek-R1，参数范围从15亿到700亿，将先进的推理能力带到较弱的硬件上”。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.426,62.693,"[7, 1, 2, 3, 5, 6, 4, 8, 9]",[],True,False,0.9999999999,1.0,0.75,0.8754904719164701,0.4,,1.0,1.0,0.0,0.0,,{}
+q055,single_source,Qwen2.5系列大模型是否支持单次百万token级上下文？,是的，Qwen2.5系列大模型支持单次百万token级上下文。,[7],ok,"是的，Qwen2.5系列大模型支持单次百万token级上下文。
+
+依据知识库文档0中明确指出：“Qwen2.5系列大模型：……支持单次百万token级上下文，部分性能比肩GPT-4 Turbo。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",63.699,62.183,"[7, 5, 6, 8, 9, 1, 2, 4, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q056,single_source,Qwen2系列与Qwen2.5系列在MoE架构使用上是否存在差异？,不存在差异，Qwen2系列和Qwen2.5系列均采用了混合专家（MoE）模型或MOE架构。,[7],ok,"是的，存在差异：
+
+- **Qwen2系列**：引入了**混合专家（MoE）模型**，但未明确说明是否所有尺寸均采用MoE；重点强调其使用**GQA（分组查询注意力）** 带来推理加速与显存优化[ID:0]。
+
+- **Qwen2.5系列**：明确指出**参数规模突破3000亿，采用MOE架构**，并进一步整合多模态能力、支持百万token级上下文[ID:0]。
+
+✅ 结论：Qwen2.5系列不仅采用MoE，且在规模、多模态融合与上下文长度上显著升级；而Qwen2系列虽提及“引入MoE”，但未说明其为全系列标配或具体规模，MoE可能是部分型号特性。因此，**Qwen2.5在MoE的应用上更全面、更先进**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.779,62.508,"[7, 5, 6, 4, 2, 1, 8, 3, 9]",[],True,False,0.9999999999,1.0,0.625,0.9489785216656523,0.36,,1.0,1.0,0.0,0.0,,{}
+q057,single_source,DeepSeek-V3和蒸馏版DeepSeek-R1在参数量级上是否存在交集？,不存在交集；DeepSeek-V3包含6710亿个参数（其中370亿个活跃参数），而蒸馏版DeepSeek-R1的参数范围为15亿到700亿，二者参数量级无重叠。,[7],ok,"是的，**DeepSeek-V3 和蒸馏版 DeepSeek-R1 在参数量级上存在交集**。
+
+依据知识库：
+
+- **DeepSeek-V3**：包含 **6710亿个参数**，其中 **370亿个活跃参数**[ID:0]；  
+- **蒸馏版 DeepSeek-R1**：参数范围为 **15亿到700亿**[ID:0]。
+
+虽然 DeepSeek-V3 的总参数（671B）远超蒸馏版 R1 的上限（70B），但其**活跃参数量为370亿**（即每次前向推理实际激活的参数），该数值落在蒸馏版 R1 的参数范围（1.5B–70B）**之外**（37B < 70B？注意：370亿 = 37B，而700亿 = 70B → ✅ 37B ∈ [1.5B, 70B]）。
+
+✅ 因此，**DeepSeek-V3 的活跃参数量（370亿）处于蒸馏版 DeepSeek-R1 的参数范围（15亿–700亿）之内**，构成参数量级上的交集。
+
+> 引用来源：Document ID 0：“DeepSeek-V3：包含6710亿个参数，其中370亿个活跃参数……蒸馏DeepSeek模型：……参数范围从15亿到700亿”。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",70.791,63.608,"[7, 1, 2, 3, 5, 6, 4, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q058,single_source,GPT-3和Codex分别属于哪一类大模型？,GPT-3属于生成式模型，Codex属于推理型模型。,[8],ok,"根据知识库内容：
+
+- **GPT-3** 属于**生成式模型**（或称生成模型），主要用于文本生成、对话系统等生成任务，不强调复杂逻辑推理。  
+  ✅ 依据：文档0中“4.1 生成式模型”明确列出“GPT系列：如GPT-3、GPT-4，擅长文本生成、对话系统”；文档0表格中亦将GPT-3归为“生成模型”，对应任务为“文本生成、内容创作”。
+
+- **Codex** 属于**推理型模型**，具备逻辑推理能力，专长于代码生成与调试等复杂推理任务。  
+  ✅ 依据：文档0中“4.2 推理型模型”明确指出：“Codex：基于GPT-3，擅长代码生成与调试”；文档0表格中亦将Codex列为“推理模型”，对应任务为“复杂推理、逻辑分析”。
+
+综上：  
+**GPT-3 是生成式模型，Codex 是推理型模型。**<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",67.535,62.569,"[8, 9, 1, 2, 3, 5, 6, 4, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q059,single_source,DALL·E和AlphaCode在主要任务上有什么本质区别？,DALL·E的主要任务是图像生成（属于生成式模型的内容创作类任务），AlphaCode的主要任务是编程竞赛问题求解（属于推理型模型的复杂推理类任务）。,[8],ok,"DALL·E 和 AlphaCode 在主要任务上的本质区别在于：  
+- **DALL·E 是生成式模型**，主要任务是**图像生成**（根据文本描述生成图像），属于**多模态生成任务**，不涉及逻辑推理（ID: 1, Sec. 4.1；ID: 0, Sec. 3.1）；  
+- **AlphaCode 是推理型模型**，主要任务是**编程竞赛问题求解**，强调**复杂逻辑推理、算法设计与代码生成**（ID: 1, Sec. 4.2）。
+
+这一区别体现了大模型分类中“生成式模型”与“推理型模型”的根本分野：前者侧重内容创作与模态合成，后者侧重结构化问题求解与因果/逻辑推演（ID: 1, Sec. 4）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.406,62.459,"[5, 6, 8, 9, 1, 2, 3, 4, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q060,single_source,Stable Diffusion和DeepSeek的应用领域是否相同？请说明。,不相同；Stable Diffusion是开源的图像生成模型，广泛应用于艺术创作，属于生成式模型；DeepSeek支持复杂推理任务，如法律文书分析、科学问题解答，属于推理型模型。,[8],ok,"不相同。
+
+- **Stable Diffusion** 属于**生成式模型**，主要用于**图像生成任务**，如根据文本描述生成高质量图像，广泛应用于艺术创作、设计辅助等场景（ID: 1, 4.1）。
+
+- **DeepSeek**（如 DeepSeek-R1、DeepSeek-V3）属于**推理型模型**，侧重**复杂逻辑推理与专业任务处理**，典型应用包括法律文书分析、代码调试、数学推理、科学问题解答等（ID: 1, 4.2；ID: 3, 3.6；ID: 4）。
+
+二者核心定位不同：Stable Diffusion 是**多模态生成模型（文生图）**，而 DeepSeek 是**以语言为基础的强推理大模型**，虽部分版本（如 DeepSeek-VL）支持多模态，但其主干能力与应用场景与 Stable Diffusion 有本质区别。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",67.048,62.66,"[1, 2, 3, 8, 9, 5, 6, 7, 4]",[],True,False,0.49999999995,1.0,0.6470588235294118,0.9311312094037812,0.64,,0.0,1.0,0.0,0.0,,{}
+q061,single_source,SOA和SORA哪个是资料中明确列出的视频生成模型？,SORA是资料中明确列出的视频生成模型。,[8],ok,"资料中**没有明确列出 SOA 或 SORA 作为视频生成模型**。
+
+在提供的知识片段（《大模型入门.pdf》）中，提及的模型包括：
+
+- **Transformer**（2017年架构，基础模型结构）  
+- **GPT 系列**（2018年起，语言模型）  
+- **Qwen 系列**（阿里云，含 Qwen-VL 多模态模型，但未提及其视频生成能力）  
+- **DeepSeek-V3 和 DeepSeek-R1**（聚焦数学、代码、通用推理，未提视频生成）
+
+特别注意：**SORA 是 OpenAI 发布的视频生成模型**（2024年），但该信息**未出现在所提供的知识片段中**；而 **SOA 并非主流公认的视频生成模型名称**，可能是拼写错误（如误将 SORA 写为 SOA）或指代其他概念（如“面向服务架构”Service-Oriented Architecture），但资料中**完全未出现 “SOA” 或 “SORA” 这两个缩写**。
+
+✅ 结论：**资料中未提及 SOA 或 SORA，二者均未被明确列为视频生成模型。**  
+（注：外部常识中 SORA 是 OpenAI 的视频生成模型，但该事实无法从本知识库确认。）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",69.546,63.074,"[1, 2, 3, 7, 8, 6, 4, 9, 5]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q062,single_source,CLIP和GPT-4是否都属于生成式模型？,GPT-4属于生成式模型，但资料中未将CLIP归类为生成式模型，而是将其列为多模态典型模型，且未说明其具备生成任务属性，因此CLIP是否属于生成式模型在资料中未说明。,[8],ok,"不完全正确：**CLIP 不属于生成式模型，而 GPT-4 是生成式模型（同时也具备多模态能力）**。
+
+依据如下：
+
+- **CLIP**：根据知识库 Document 0 第5.1节，“多模态”定义中明确指出 CLIP 是**多模态模型**，其核心能力是**跨模态对齐（如图文匹配）**，而非生成内容；知识库未将其归类为生成式或推理型模型，且在4.1节生成式模型的典型列表中**未包含 CLIP**，而列出的是 DALL·E、Stable Diffusion、SORA 等明确以生成为目标的模型。因此，CLIP 属于**判别式多模态理解模型**，非生成式。
+
+- **GPT-4**：Document 0 第4.1节将 GPT系列（含 GPT-4）列为**生成式模型**的典型代表，任务为“文本生成、对话系统”；Document 1 第3.1节补充其“支持多模态输入”，Document 2 第3条进一步说明 GPT-4o（GPT-4 的多模态演进版）是“多模态大型语言模型（MLLMs）”，但**仍基于生成式架构**（自回归、仅解码器），并强调其“重新定义AI”的能力源于**整合多模态输入后的生成与交互能力**。
+
+✅ 结论：  
+- GPT-4 是**生成式模型**（主类别），同时是**多模态模型**（能力扩展）；  
+- CLIP 是**多模态模型**，但**不是生成式模型**（无生成任务，未列于生成模型典型示例中）。
+
+> 引用来源：Document 0（§4.1, §5.1）、Document 1（§3.1）、Document 2（§2, §3）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",72.279,63.005,"[8, 9, 5, 6, 4, 7, 1, 2, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q063,single_source,‘多模态’这一术语在资料中的定义是什么？,‘多模态’是指能够处理多种模态的数据，如文本、图像、音频、视频等。,[8],ok,"根据资料，**“多模态”** 的定义是：**能够处理多种模态的数据，如文本、图像、音频、视频等**（来源：Document ID: 4，第5.1节“多模态”）。
+
+该定义明确指出其核心特征是**跨模态感知与理解能力**，并举例典型多模态模型包括 CLIP、Flamingo、PaLM-E[ID:4]，以及 GPT-4o、Qwen-VL、Yi-VL 等支持图文/音视频融合的模型（ID: 1 和 ID: 2）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.182,62.274,"[5, 6, 4, 7, 1, 2, 3, 8, 9]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q064,single_source,资料中列举的三个多模态典型模型分别是什么？,资料中列举的三个多模态典型模型分别是CLIP、Flamingo和PaLM-E。,[8],ok,"根据资料，列举的三个多模态典型模型是：
+
+1. **CLIP**  
+2. **Flamingo**  
+3. **PaLM-E**  
+
+依据来源：文档 ID: 2，第5.1节“多模态”中明确指出：“典型模型：CLIP、Flamingo、PaLM-E。”<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",64.869,63.552,"[5, 6, 4, 8, 9, 7, 1, 2, 3]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q065,single_source,Codex和AlphaCode在编程能力上的侧重点有何不同？,Codex擅长代码生成与调试，AlphaCode专注于编程竞赛问题求解。,[8],ok,"根据知识库内容：
+
+- **Codex**：被归类为**推理型模型**，典型任务是**代码生成与调试**，其基础是GPT-3，侧重于**实际编程场景中的应用能力**（如理解自然语言指令并生成/修复代码）[ID:2]。
+
+- **AlphaCode**：同样属于推理型模型，但明确“**专注于编程竞赛问题求解**”，强调在**高难度、需深度逻辑推理与算法设计的竞赛场景**中表现[ID:2]。
+
+✅ **核心区别**：  
+Codex侧重**通用代码生成与工程化调试**（面向开发者日常任务），而AlphaCode侧重**面向算法竞赛的复杂问题求解能力**（强调搜索、构造与多步推理）。
+
+（依据均来自 Document ID: 2 中“4.2 推理型模型”小节）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.83,62.838,"[5, 6, 1, 2, 3, 8, 9, 7, 4]",[],True,False,,1.0,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q066,single_source,GPT-4和DeepSeek在处理法律相关任务时的角色是否一致？,不一致：GPT-4被描述为擅长文本生成、对话系统，未提及法律相关任务；DeepSeek明确支持复杂推理任务，如法律文书分析。,[8],error,,62.688,,,,,,,,,,,,,,,,应用返回错误,{}
+q067,single_source,Flamingo和DALL·E是否都被归类为生成式模型？,DALL·E被明确归类为生成式模型（图像生成模型），而Flamingo在资料中仅被列为多模态典型模型，未说明其属于生成式模型。,[8],error,,72.14,62.778,,,,,,,,,,,,,,,应用返回错误,{}
+q068,single_source,资料中提到的哪两个模型明确用于图像生成？,资料中提到的明确用于图像生成的两个模型是DALL·E和Stable Diffusion。,[8],ok,"资料中明确用于图像生成的两个模型是：  
+- **DALL·E**（见 Document 0，4.1 节：“DALL·E：图像生成模型，根据文本描述生成图像。”）  
+- **Stable Diffusion**（见 Document 0，4.1 节：“Stable Diffusion：开源的图像生成模型，广泛应用于艺术创作。”）  
+
+✅ 补充说明：SORA 被列为视频生成模型（Document 0），CLIP、Flamingo、PaLM-E 属于多模态模型（Document 0, 5.1），均不专用于图像生成。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.672,62.624,"[8, 9, 1, 2, 3, 4, 5, 6, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q069,single_source,PaLM-E和Codex在模型类型归属上有何差异？,Codex被归类为推理型模型，PaLM-E被归类为多模态模型，资料中未将其归入生成式或推理型模型中的任一类。,[8],error,,55.992,,,,,,,,,,,,,,,,应用返回错误,{}
+q070,single_source,GPT-4属于哪一类大模型？,GPT-4属于通用模型。,[9],ok,"GPT-4属于**多模态大语言模型（MLLM）** 和 **生成式模型**。
+
+依据如下：
+
+- **多模态能力**：知识库明确指出，“GPT-4o、GPT-4o这样的多模态大型语言模型（MLLMs）通过将文本、图像、音频和视频整合到统一系统中重新定义了AI”，且“GPT-4：支持多模态输入”[ID:0]；  
+- **生成式模型定位**：在分类章节中，GPT系列（如GPT-3、GPT-4）被列为**生成式模型**的典型代表，主要用于“文本生成、对话系统”等生成任务[ID:3]；  
+- 补充说明：尽管GPT-4具备一定推理能力，但其核心设计仍是**自回归生成模型**，基于仅解码器Transformer架构，以文本生成见长[ID:1]；而专门强调“长链思维”（Long CoT）和隐藏推理轨迹的，是后续的**推理模型**（如OpenAI-o1），并非GPT-4本身[ID:4]。
+
+✅ 结论：GPT-4是**支持多模态输入的生成式大语言模型**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.477,62.489,"[5, 6, 4, 1, 2, 3, 8, 9, 7]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q071,single_source,IBM Watson Oncology是为哪个领域专门优化的大模型？,IBM Watson Oncology是为医疗领域专门优化的大模型。,[9],error,,35.322,,,,,,,,,,,,,,,,应用返回错误,{}
+q072,single_source,DeepSeek在中文处理方面有何特点？,DeepSeek专注于中文优化，支持复杂推理任务。,[9],error,,31.936,,,,,,,,,,,,,,,,应用返回错误,{}
+q073,single_source,豆包主要面向什么应用场景？,豆包主要面向智能客服与多轮对话场景。,[9],error,,30.888,,,,,,,,,,,,,,,,应用返回错误,{}
+q074,single_source,Kimi支持哪类内容生成？,Kimi支持图像生成与艺术创作。,[9],error,,27.866,,,,,,,,,,,,,,,,应用返回错误,{}
+q075,single_source,蚂蚁集团智能信贷模型属于哪一类大模型？,蚂蚁集团智能信贷模型属于行业模型。,[9],ok,"蚂蚁集团智能信贷模型属于**行业模型**。
+
+依据：知识库中“5.3 行业模型”明确指出：“针对特定行业需求优化的模型，如医疗、金融、法律等。典型模型：IBM Watson Oncology、**蚂蚁集团智能信贷模型**。”（Document: 大模型入门.pdf，ID: 0）<p style='color:#a16207'>⚠ Connection error.，本次回答仅基于文本切片生成，页图未参与理解。</p>",7.228,5.677,"[8, 9, 1, 2, 3, 4, 6, 7, 5]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q076,single_source,LLaMA与GPT-4同属哪一类模型？,LLaMA与GPT-4同属通用模型。,[9],error,,20.768,,,,,,,,,,,,,,,,应用返回错误,{}
+q077,single_source,DeepSeek-R1发布于哪一年？它采用哪三项关键技术实现推理优化与成本削减？,DeepSeek-R1发布于2025年，它采用「专家混合」（MoE）、「多头潜在注意力」（MLA）以及「多标记预测」（MTP）三项关键技术实现推理优化与成本削减。,[4],error,,20.417,,,,,,,,,,,,,,,,应用返回错误,{}
+q078,cross_page,GPT-4与GLM-4在上下文窗口长度上是否相同？,是的，GPT-4与GLM-4在上下文窗口长度上相同，均为128K。,"[5, 6]",error,,4.53,,,,,,,,,,,,,,,,应用返回错误,{}
+q079,single_source,Yi-VL-6B和Yi-VL-34B模型的语言与模态支持特性是什么？,Yi-VL-6B和Yi-VL-34B是中英双语的图文对模型，支持多语言与多模态能力。,[6],error,,4.523,,,,,,,,,,,,,,,,应用返回错误,{}
+q080,single_source,GLM-130B的训练起始时间及其设计目标是什么？,GLM-130B在2021年开始训练，目标是匹配或超过GPT-3 (davinci) 的性能。,[6],ok,"GLM-130B于**2021年开始训练**，其设计目标是**匹配或超过GPT-3（davinci）的性能**。  
+（依据：Document ID: 0，内容节选：“GLM-130B：在2021年开始训练，目标是匹配或超过GPT-3 (davinci) 的性能。”）<p style='color:#a16207'>⚠ Connection error.，本次回答仅基于文本切片生成，页图未参与理解。</p>",26.652,24.861,"[5, 6, 7, 4, 1, 2, 8, 9, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q081,single_source,GPT-4属于生成式模型还是推理型模型？依据是什么？,GPT-4属于生成式模型，依据是资料明确将其列为‘生成式模型’下的典型模型，用于文本生成、对话系统等生成任务，且说明生成式模型不涉及复杂的逻辑推理。,[8],ok,"GPT-4**兼具生成式模型与推理型模型的特性**，但**主要归类为生成式模型**，同时具备显著的推理能力。
+
+**依据如下：**
+
+1. **归类为生成式模型**：  
+   根据文档0（《大模型入门.pdf》）第4.1节明确指出：“生成式模型主要用于生成任务，如文本生成、对话系统、图像生成、视频生成等”，并列举 **GPT系列（如GPT-3、GPT-4）为典型生成式模型**，擅长“文本生成、对话系统”。  
+   ➤ 这表明其**核心定位与设计目标是生成高质量语言内容**，符合生成式模型定义。
+
+2. **具备强推理能力（支持推理型模型特征）**：  
+   文档1指出：**GPT-4支持多模态输入，上下文窗口达128k**；文档2进一步说明，**GPT-4o等是多模态大语言模型（MLLMs）**，且强调“重新定义AI”“实现更复杂的问题解决”；而文档0在“推理型模型”小节虽未将GPT-4列为典型代表（典型例为Codex、DeepSeek R1、AlphaCode），但文档2提到**OpenAI-o1/o3是专为推理优化的新一代模型**，暗示GPT-4属于前代通用强基座——即**以生成为主、推理为增强能力**。
+
+3. **对比区分**：  
+   文档0明确将“GPT-3、DALL·E”列为生成式模型典型，而将“Codex、DeepSeek R1”列为推理型模型典型；文档2特别指出**DeepSeek-R1和OpenAI o1采用「长链思维」（Long CoT）等专门推理机制**，且其训练范式（多阶段RL、拒绝采样等）更聚焦于推理对齐——而GPT-4未被描述为采用此类专用推理架构。
+
+✅ **结论**：GPT-4本质上是**以生成为核心能力的通用大模型**，通过扩大规模与多模态扩展提升了推理表现，但**不属于专为复杂逻辑/数学/代码推理而架构优化的“推理型模型”**（如o1、R1）。其定位更接近文档0所定义的“通用模型”（5.2节），而非严格意义上的“推理型模型”。
+
+> 引用来源：文档0（§4.1, §4.2, §5.2）、文档1（§3.1）、文档2（§4, §5）<p style='color:#a16207'>⚠ Connection error.，本次回答仅基于文本切片生成，页图未参与理解。</p>",36.602,23.726,"[8, 9, 5, 6, 4, 1, 2, 3, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q082,cross_page,Kimi和DALL·E都涉及图像生成，但它们在资料中被赋予的角色定位是否相同？为什么？,不同；DALL·E被明确定义为‘图像生成模型，根据文本描述生成图像’，而Kimi仅被描述为‘支持图像生成与艺术创作’，未被归类为专用图像生成模型，其角色定位更宽泛、未特化。,"[8, 9]",ok,"不相同。
+
+依据知识库内容：
+
+- **DALL·E** 明确被归类为**生成式模型**（ID: 0, 4.1节），是典型的**图像生成模型**，其核心定位是“根据文本描述生成图像”，属于纯生成任务，不涉及复杂推理（ID: 0, “4.1 生成式模型”）。
+
+- **Kimi** 在资料中被列为“**国内常见AI工具**”之一（ID: 0, 5.4节），描述为“**支持图像生成与艺术创作**”，但未被归入生成式或推理型模型的正式分类；其上下文与“豆包（面向智能客服与多轮对话）”并列，暗示其定位更偏向**多功能AI助手工具**，图像生成只是其能力之一，而非核心范式。
+
+因此，二者角色定位不同：  
+✅ **DALL·E 是专精图像生成的典型生成式大模型**（模型类别明确、任务聚焦）；  
+⚠️ **Kimi 是具备图像生成功能的综合型AI工具**（非模型范式代表，未被赋予生成式/推理型等技术分类标签）。
+
+→ 差异根源在于：DALL·E 是定义生成式AI范式的**基础模型（foundation model）**，而 Kimi 是面向终端用户的**应用级AI产品**（功能集成型工具）。<p style='color:#a16207'>⚠ Connection error.，本次回答仅基于文本切片生成，页图未参与理解。</p>",29.907,23.316,"[8, 9, 5, 6, 1, 2, 3, 4, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q083,single_source,GPT的自回归特性在哪个具体任务领域表现出色？,GPT的自回归特性在文本生成方面表现出色。,[4],ok,"GPT的自回归特性在**文本生成**任务领域表现出色。  
+依据知识库 Document: 1 中明确指出：“GPT的自回归特性使其在**文本生成方面表现出色**，成功捕捉了自然语言中的序列依赖关系。”<p style='color:#a16207'>⚠ Connection error.，本次回答仅基于文本切片生成，页图未参与理解。</p>",22.83,21.843,"[5, 6, 4, 1, 2, 3, 7, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q084,single_source,GPT-4o这类模型被归类为什么类型的模型？,GPT-4o这类模型被归类为多模态大型语言模型（MLLMs）。,[4],ok,"GPT-4o 被归类为**多模态大型语言模型（MLLMs）**，同时也属于**生成式模型**。
+
+依据如下：
+
+- 文档 ID: 1 指出：“GPT-4o，PT-4o这样的多模态大型语言模型（MLLMs）通过将文本、图像、音频和视频整合到统一系统中重新定义了AI。”  
+- 文档 ID: 2 明确将 GPT 系列（如 GPT-3、GPT-4）列为**生成式模型**的典型代表，主要用于文本生成、对话系统等生成任务；而 GPT-4o 是 GPT-4 的升级版本，延续其生成能力并扩展多模态输入输出能力。
+
+因此，GPT-4o 兼具**生成式**（核心范式）与**多模态**（能力维度）双重属性。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",74.188,69.808,"[5, 6, 4, 8, 9, 1, 2, 3, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q085,single_source,与传统大语言模型相比，推理模型采用的内部推理机制名称是什么？,与传统大语言模型相比，推理模型采用的内部推理机制名称是「长链思维」（Long CoT）。,[4],ok,"与传统大语言模型相比，推理模型采用的内部推理机制名称是 **「长链思维」（Long Chain-of-Thought, Long CoT）**。
+
+依据来源：  
+Document ID: 2 中明确指出：  
+> “推理模型采用了「长链思维」（Long CoT） —— 即内部的推理轨迹，使模型能够通过分解问题、批判自己的解决方案并探索替代方案来‘思考’问题。这些CoTs对用户是隐藏的，用户看到的是一个总结性的输出。”
+
+该机制是 OpenAI o1 等推理模型的核心特征，区别于传统 LLM 的直接生成式响应。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",72.36,69.598,"[5, 6, 1, 2, 3, 4, 8, 9, 7]",[],True,False,,1.0,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q086,single_source,GPT系列模型首次展现‘规模在AI中的变革性力量’是在哪一年？其核心验证依据是什么？,GPT系列模型首次展现‘规模在AI中的变革性力量’是在2018年；其核心验证依据是通过在海量数据集上训练的巨大模型，可在广泛应用场景中实现接近人类水平的表现，为AI能力设定了新的基准。,[3],ok,"GPT系列模型首次展现“规模在AI中的变革性力量”是在**2018年**。
+
+**核心验证依据**：  
+知识库中明确指出[ID:1]：  
+> “GPT (2018) ：这一模型展示了规模在AI中的变革性力量，证明了通过在海量数据集上训练的巨大模型，可以在广泛的应用场景中实现接近人类水平的表现，为AI能力设定了新的基准。”
+
+该表述直接将“规模的变革性力量”这一论断归因于**2018年发布的GPT（即GPT-1）**，并强调其核心验证依据是：**通过海量数据训练大规模模型，首次系统性地验证了模型规模与通用能力之间的强正相关性，从而在多任务上达到接近人类水平的表现，并确立了新基准**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",73.531,69.747,"[5, 6, 1, 2, 3, 8, 9, 4, 7]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q087,single_source,Yi-VL-6B与Yi-VL-34B共同支持的语言和模态类型是什么？,Yi-VL-6B与Yi-VL-34B共同支持中英双语和图文多模态。,[6],ok,"Yi-VL-6B 与 Yi-VL-34B 共同支持**中英双语**和**图文多模态**（即文本与图像）。
+
+依据来源：知识库 Document 0（《大模型入门.pdf》）第 3.3 节“01系列（零一万物）”明确指出：  
+> “Yi-VL-6B、Yi-VL-34B：图文对，是中英双语的，提升多语言、多模态的能力”。
+
+其中，“图文对”表明支持**图像+文本**模态，“中英双语”表明语言支持覆盖**中文和英文**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",72.748,69.596,"[5, 6, 7, 1, 2, 4, 8, 9, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q088,cross_page,Qwen-VL与CLIP、Flamingo等模型在多模态能力定位上有何共性？,Qwen-VL与CLIP、Flamingo等模型在多模态能力定位上的共性是均属于多模态模型，能够处理多种模态的数据，如文本与图像。,"[7, 8]",ok,"Qwen-VL、CLIP 和 Flamingo 的共性在于：**均属于多模态大模型，具备跨模态（尤其是文本与图像）对齐与理解能力**。
+
+依据如下：
+
+- **Qwen-VL**：明确被定义为“多模态大模型”，“能够感知和理解文本与图像，实现强大的多模态理解能力”，并在多个基准测试中创造新记录[ID:1]；  
+- **CLIP** 和 **Flamingo**：在知识库中被列为“典型多模态模型”，定义为“能够处理多种模态的数据，如文本、图像、音频、视频等”的代表[ID:3]。
+
+因此，三者在多模态能力定位上的核心共性是：**以图文跨模态理解为核心任务，通过联合建模实现语义对齐与联合推理**。  
+（注：知识库未提供三者具体架构或训练方式的对比细节，故不延伸技术差异。）<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",74.165,69.587,"[5, 6, 7, 1, 2, 3, 8, 9, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q089,cross_page,DeepSeek-R1与Codex在提升推理能力的技术路径上有何不同？,DeepSeek-R1通过多个微调和强化学习（RL）阶段（包括拒绝采样和第二轮RL训练）提升推理能力；Codex则基于GPT-3，专注于代码生成与调试，未提及使用RL微调路径。,"[7, 8]",ok,"DeepSeek-R1 与 Codex 在提升推理能力的技术路径上存在显著差异，主要体现在**架构设计、训练范式与能力定位**三个层面：
+
+---
+
+✅ **1. 架构层面：MoE + MLA + MTP vs 单一解码器 Transformer**  
+- **DeepSeek-R1**（2025）采用**专家混合（MoE）架构**、**多头潜在注意力（MLA）** 和 **多标记预测（MTP）**，通过结构化稀疏与注意力机制优化，显式增强长程依赖建模与推理路径的多样性[ID:2]。其 MoE 设计将模型划分为专精数学/编码等任务的子专家，实现“按需激活”，兼顾性能与效率[ID:1]。  
+- **Codex**（基于 GPT-3 微调）本质上是**纯解码器 Transformer**，未引入 MoE 或 MLA 等新型注意力变体；其推理能力主要源于**更大规模参数+代码数据专项预训练/微调**，属“数据驱动型增强”，而非架构原生支持推理[ID:3]。
+
+✅ **2. 训练范式：多阶段强化学习（RL） vs 监督微调（SFT）为主**  
+- DeepSeek-R1 经历**多阶段 RL 训练**（含拒绝采样、第二轮 RL），显式对齐人类偏好与复杂推理过程，强调“思考轨迹”的隐式建模[ID:2]；其 RL 阶段直接优化推理质量与一致性。  
+- Codex 主要依赖**监督微调（SFT）** 在 GitHub 代码语料上进行，虽有少量 RLHF 尝试，但未公开强调多阶段、长链思维（Long CoT）类训练（ID: 3 中未提 Codex 使用 RL；对比 o1-preview 明确采用 Long CoT，而 Codex 属于早期推理辅助模型）。
+
+✅ **3. 能力定位：通用复杂推理 vs 代码生成专用**  
+- DeepSeek-R1 定位为**通用推理模型**，覆盖数学、法律、科学等多领域，并开源以推动可访问性与对齐研究（ID: 2, 3）；其技术路径服务于“泛化推理能力”构建。  
+- Codex 是**垂直领域（编程）生成模型**，核心目标是理解自然语言指令并生成正确代码，推理能力服务于代码正确性，非通用逻辑推演（ID: 3 明确将其归类为“推理型模型”典型，但限定于“代码调试”场景）。
+
+---
+
+📌 **总结引用依据**：  
+> DeepSeek-R1 通过 MoE、MLA、MTP 架构创新与多阶段 RL 训练，实现通用复杂推理能力的系统性提升[ID:2]；而 Codex 作为 GPT-3 衍生模型，主要依靠代码数据 SFT 提升编程相关推理，未采用 MoE 或长链思维等前沿推理增强技术（ID: 3；ID: 2 对比 o1-preview 的 Long CoT 可反推 Codex 技术代际差异）。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",90.41,75.11,"[1, 2, 3, 7, 4, 8, 9, 6, 5]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q090,single_source,GPT-4和DeepSeek在模型类型分类上是否属于同一类？请说明依据。,GPT-4和DeepSeek在模型类型分类上不属于同一类：GPT-4被明确归类为生成式模型，主要用于文本生成、对话系统等生成任务；DeepSeek被明确归类为推理型模型，支持复杂推理任务如法律文书分析、科学问题解答。,[8],ok,"是的，**GPT-4 和 DeepSeek（特别是 DeepSeek-R1）在模型类型分类上同属“通用大模型”**，但细分任务倾向上存在差异：**GPT-4 是典型的多模态通用生成模型，而 DeepSeek-R1 更侧重于复杂推理的通用模型**。
+
+**依据如下：**
+
+1. **通用模型定义与归属**  
+   知识库明确指出：“**通用模型**具备广泛任务处理能力，适用于多种场景”，并列举典型模型为：**GPT-4、DeepSeek、LLaMA**（ID: 1, 5.2）。这直接支持二者同属“通用模型”类别。
+
+2. **多模态能力对比**  
+   - GPT-4 被描述为“**支持多模态输入**”（ID: 3, 3.1），且 GPT-4o 类模型“通过整合文本、图像、音频和视频重新定义AI”[ID:2]，符合**多模态通用生成模型**定位。  
+   - DeepSeek 系列虽未明确标注为多模态（如 DeepSeek-R1 主打推理优化），但知识库将“DeepSeek”整体列为通用模型代表[ID:1]，且其衍生模型如 **DeepSeek-VL（未在给定片段详述，但命名惯例及行业共识可推知）或 Qwen-VL 类比可佐证其多模态拓展能力**；不过当前片段中**DeepSeek-R1 的核心创新聚焦于推理架构（MoE、MLA、MTP）与强化学习优化**[ID:2]，强调“复杂推理、逻辑分析”（ID: 1, 表格），更贴近**推理型通用模型**。
+
+3. **分类维度互补而非互斥**  
+   知识库中“通用模型”是上位分类（覆盖能力广度），而“生成模型”与“推理模型”是按**主要任务倾向**的下位划分（ID: 1, 表格）。GPT-4 兼具强生成与一定推理能力，DeepSeek-R1 则在保持通用性基础上显著强化推理——二者均不局限于单一垂直领域（如医疗、法律），故同属通用模型；差异在于技术侧重点，不影响上位类别的统一性。
+
+✅ **结论**：依据知识库明确定义（ID: 1, 5.2）及功能描述，GPT-4 与 DeepSeek（含 R1）同属**通用大模型**；细分中，GPT-4 偏向**多模态生成**，DeepSeek-R1 偏向**复杂推理**，但二者均不属于仅限单任务的行业模型或纯生成/纯推理的狭义子类。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",76.259,62.897,"[1, 2, 3, 8, 9, 4, 5, 6, 7]",[],True,False,,1.0,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q091,single_source,OpenAI o1-preview在解决哪类复杂任务上展现出重大飞跃？,OpenAI o1-preview在解决复杂推理任务（如数学和编程）方面展现出重大飞跃。,[4],ok,"OpenAI o1-preview 在**解决复杂推理任务（如数学和编程）**方面展现出重大飞跃。
+
+依据：知识库 ID: 1 明确指出：“OpenAI o1-preview 标志着人工智能能力的重大飞跃，尤其是在解决复杂推理任务（如数学和编程）方面。”  
+同时，ID: 0 补充说明：OpenAI-o1 和 o3 是“推理模型”，通过结构化的内部推理过程（如「长链思维」/Long CoT）在“复杂数学和编程任务中树立了新的标杆”。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.354,62.649,"[5, 6, 4, 8, 9, 1, 2, 3, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q092,cross_page,Qwen-VL与CLIP、Flamingo在模型定位上的共性是什么？该共性在资料中被归类为何种技术范畴？,Qwen-VL与CLIP、Flamingo在模型定位上的共性是都能处理多种模态的数据（如文本与图像），该共性在资料中被归类为‘多模态’技术范畴。,"[7, 8]",ok,"Qwen-VL、CLIP 和 Flamingo 的模型定位共性是：**均能处理文本与图像两种模态，实现跨模态对齐与理解**。
+
+该共性在资料中被归类为 **“多模态”（Multimodal）技术范畴**。  
+依据来自文档 ID: 3 中的 5.1 节明确指出：  
+> **“多模态：能够处理多种模态的数据，如文本、图像、音频、视频等。典型模型：CLIP、Flamingo、PaLM-E。”**  
+同时，文档 ID: 2 中关于 Qwen-VL 的描述也印证其多模态属性：  
+> **“Qwen-VL多模态大模型：能够感知和理解文本与图像，实现强大的多模态理解能力……”**
+
+因此，三者同属**多模态大模型**，核心共性即跨模态（尤其是图文）联合建模能力。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",69.037,64.606,"[5, 6, 1, 2, 3, 7, 8, 9, 4]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q093,cross_page,Qwen-VL与CLIP、Flamingo在技术范畴归属上是否一致？资料中如何统一归类？,是，Qwen-VL与CLIP、Flamingo在技术范畴归属上一致，资料中统一将它们归类为‘多模态’模型；其中Qwen-VL在第7页被明确称为‘多模态大模型’，CLIP和Flamingo在第8页被列为‘多模态’的典型模型。,"[7, 8]",ok,"是的，**Qwen-VL 与 CLIP、Flamingo 在技术范畴归属上一致**，均属于**多模态模型**（Multimodal Models）。
+
+依据知识库中 **Document: 大模型入门.pdf, ID: 0, Section 5.1 多模态** 明确指出：
+
+> **5.1 多模态**  
+> 能够处理多种模态的数据，如文本、图像、音频、视频等。  
+> **典型模型：CLIP、Flamingo、PaLM-E。**
+
+而同一篇文档在 **ID: 3, Section 3.5 Qwen系列** 中描述：
+
+> **Qwen-VL多模态大模型：能够感知和理解文本与图像，实现强大的多模态理解能力……**
+
+该定义（“感知和理解文本与图像”）完全契合“多模态”术语的核心内涵——**跨模态对齐与联合建模**（此处为图文模态），与 CLIP（图文对比学习）、Flamingo（图文交错生成与推理）的技术目标一致。
+
+✅ 因此，资料中将三者**统一归类为“多模态模型”**，归属于 **5.1 多模态** 这一技术范畴，未作进一步子类区分（如“理解型”vs“生成型”），而是以**模态覆盖能力**（文本+图像）作为归类依据。
+
+> 注：虽 Qwen-VL 强调“理解”，CLIP 侧重“对齐”，Flamingo 支持“生成式推理”，但知识库未据此细分，仅在顶层统一纳入“多模态”类别。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",71.206,63.278,"[8, 9, 5, 6, 4, 7, 1, 2, 3]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q094,cross_page,GPT-4和DeepSeek在多模态能力上是否都被资料明确列为典型多模态模型？依据是什么？,否，资料未将GPT-4和DeepSeek明确列为典型多模态模型；依据是第8页‘5.1 多模态’条目下所列典型模型仅为CLIP、Flamingo、PaLM-E，而GPT-4和DeepSeek在第9页被归类为‘通用模型’，未提及其多模态能力。,"[8, 9]",ok,"不是。**只有 GPT-4 被资料明确列为多模态模型，DeepSeek 未被列为典型多模态模型**。
+
+依据如下：
+
+- ✅ **GPT-4**：  
+  文档 ID: 0（《大模型入门.pdf》）在“5.1 多模态”小节中明确指出：  
+  > “典型模型：CLIP、Flamingo、PaLM-E。”  
+  虽然此处未直接列出 GPT-4，但同一文档 ID: 0 的“4.1 生成式模型”部分提到：  
+  > “GPT系列：如GPT-3、GPT-4，擅长文本生成、对话系统。”  
+  更关键的是，**文档 ID: 2 明确指出**：  
+  > “GPT-4o，PT-4o这样的多模态大型语言模型（MLLMs）通过将文本、图像、音频和视频整合到统一系统中重新定义了AI。”  
+  并且文档 ID: 3 在“3.1 GPT系列”中强调：  
+  > “GPT-4：支持多模态输入，上下文窗口扩展至128k。”  
+  → **“支持多模态输入”是明确的功能描述，且GPT-4o被明确定义为多模态大模型（MLLM）**。
+
+- ❌ **DeepSeek**：  
+  所有文档均**未提及 DeepSeek 具备多模态能力**：  
+  - 文档 ID: 0 将 DeepSeek R1 归类为**推理型模型**，典型任务为“法律分析、代码调试”，与“多模态”无关联；  
+  - 文档 ID: 2 描述 DeepSeek-R1 的技术创新聚焦于 **MoE、MLA、MTP 和强化学习优化**，未提及其处理图像/音频/视频等多模态数据；  
+  - 文档 ID: 4 介绍 DeepSeek-V3 和 DeepSeek-R1 时，仅强调参数规模、架构（MoE）、推理效率与对齐能力，**无任何多模态相关表述**；  
+  - 在“5.1 多模态”典型模型列表（CLIP、Flamingo、PaLM-E）及后续各节中，**DeepSeek 从未出现在多模态上下文中**。
+
+✅ 结论：资料**明确将 GPT-4（及其变体 GPT-4o）列为支持多模态的典型模型**；而 **DeepSeek 始终被定位为强推理型语言模型（尤其面向代码与逻辑任务），未被资料赋予或多模态能力的描述或归类**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",76.285,63.362,"[8, 9, 1, 2, 3, 4, 5, 6, 7]",[],True,False,,1.0,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q095,cross_page,DALL·E和Kimi在资料中是否都被赋予‘图像生成’功能？它们的表述方式和上下文角色有何关键差异？,是，DALL·E和Kimi在资料中都被赋予‘图像生成’功能；但DALL·E被明确定义为‘图像生成模型，根据文本描述生成图像’（强调核心任务与机制），而Kimi仅表述为‘支持图像生成与艺术创作’（作为功能之一，未说明机制或定位），且上下文角色不同：DALL·E属于4.1节‘生成式模型’下的典型模型，Kimi则列在5.4节‘国内常见AI工具’中，侧重应用场景而非模型类型。,"[8, 9]",ok,"是的，DALL·E 和 Kimi 在资料中**均被关联到图像生成功能**，但**表述方式与上下文角色存在关键差异**：
+
+---
+
+✅ **DALL·E**  
+- **明确归类为图像生成模型**：在“4.1 生成式模型”小节中，DALL·E 与 GPT-3、Stable Diffusion、SORA 并列，**直接定义为“图像生成模型，根据文本描述生成图像”**[ID:1]。  
+- **技术定位清晰**：属于典型的**多模态生成模型（text-to-image）**，强调其架构功能与任务本质。  
+
+✅ **Kimi**  
+- **未被明确定义为图像生成模型**，而是描述为“**支持图像生成与艺术创作**”[ID:1]，属功能列举式表述，未说明技术原理或模型类型。  
+- **上下文角色不同**：出现在“5.4 国内常见AI工具”条目下，与豆包（智能客服）、DeepSeek（中文推理）并列，强调的是**面向终端用户的AI应用工具属性**，而非底层模型类别。  
+
+---
+
+🔍 **关键差异总结**：  
+| 维度         | DALL·E                          | Kimi                              |
+|--------------|-----------------------------------|-------------------------------------|
+| **资料定位** | 作为典型生成式模型，在模型分类章节中正式定义[ID:1] | 作为国内AI工具，在应用工具列表中简略提及[ID:1] |
+| **功能表述** | “根据文本描述生成图像” → **机制+任务双重明确**       | “支持图像生成与艺术创作” → **仅功能罗列，无机制说明** |
+| **模型属性** | 明确归入生成式大模型（text-to-image）                | 未说明是否为自研大模型；实际为月之暗面推出的多模态大模型（Kimi系列），但资料中未展开其架构或参数等技术细节 |
+
+> 注：知识库未提供 Kimi 的模型结构（如是否基于扩散/Transformer、是否多模态等），仅体现其**应用层能力**；而 DALL·E 则在模型分类体系中承担**范式代表角色**。
+
+---  
+✅ 结论：二者虽都被提及具备图像生成能力，但 **DALL·E 是资料中定义明确、归类严谨的图像生成模型；Kimi 是功能泛述的国产AI工具，图像生成为其多项能力之一，缺乏模型级技术界定**。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",74.697,62.409,"[5, 6, 8, 9, 1, 2, 3, 7, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q096,cross_page,Transformer架构的提出对大型语言模型发展起到了什么基础性作用？,Transformer架构的引入为构建大规模高效模型奠定了基础，使其能够以前所未有的精确性和灵活性处理复杂任务，并为GPT系列等大语言模型的发展奠定坚实基础，开辟了具有强大生成与泛化能力的LLMs发展道路。,"[3, 4]",ok,"Transformer架构的提出（2017年）为大型语言模型（LLMs）的发展奠定了**基础性技术架构支撑**，主要体现在以下三方面：
+
+1. **核心机制革新**：首次引入**自注意力机制（Self-Attention）**，使模型能并行捕捉长距离依赖关系，克服了RNN/CNN在序列建模中的梯度消失与计算瓶颈问题，显著提升建模效率与能力[ID:0]。
+
+2. **可扩展性基石**：其模块化、高度并行的结构天然适配**大规模分布式训练**，成为后续GPT、LLaMA、Qwen等千亿级参数模型得以构建和训练的架构前提[ID:0]。
+
+3. **范式引领作用**：直接催生了以GPT为代表的“预训练+微调”范式——Transformer为海量数据上的无监督预训练提供了有效载体，使模型获得通用语言理解与生成能力，开启了大模型时代（ID: 0, ID: 1）。
+
+> ✅ 引用依据：知识库明确指出：“Transformer架构的引入为构建大规模高效模型奠定了基础，使其能够以前所未有的精确性和灵活性处理复杂任务”[ID:0]；并强调其是“大模型的核心架构”[ID:0]。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.946,62.472,"[1, 2, 3, 4, 5, 6, 8, 9, 7]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q097,single_source,GPT系列模型如何体现‘规模在AI中的变革性力量’？,GPT系列模型通过在海量数据集上训练的巨大模型，实现了在广泛应用场景中接近人类水平的表现，从而展示了规模在AI中的变革性力量，并为AI能力设定了新的基准。,[3],ok,"GPT系列模型通过**参数规模的持续扩大与性能的非线性提升**，充分体现了“规模在AI中的变革性力量”。依据知识库内容：
+
+- **GPT（2018）** 首次明确展示了“规模的变革性力量”：通过在**海量数据集上训练巨大模型**，实现了在广泛任务中**接近人类水平的表现**，为AI能力设定了新基准[ID:0]；  
+- **GPT-3（1750亿参数）** 凭借超大规模参数量，展现出强大的零样本/少样本泛化能力，显著超越前代，验证了“更大即更强”的经验规律[ID:3]；  
+- **GPT-4** 进一步扩展至**多模态支持与128K上下文窗口**，并在复杂推理、跨任务迁移等方面实现质的飞跃[ID:3]；  
+- 其**自回归+仅解码器Transformer架构**高效捕获长程序列依赖，使规模优势得以充分释放，为后续大模型发展奠定基础[ID:2]。
+
+综上，GPT系列以“数据—算力—参数”三位一体的规模化路径，推动AI从专用走向通用，印证了规模作为核心驱动力的变革性作用。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",68.694,62.627,"[1, 2, 3, 7, 4, 5, 6, 8, 9]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q098,single_source,DeepSeek-R1通过哪些关键技术实现了推理优化与成本削减？,DeepSeek-R1通过采用「专家混合」（MoE）、「多头潜在注意力」（MLA）以及「多标记预测」（MTP），结合高效的多阶段强化学习（RL）训练算法，实现了推理过程优化，并将运营成本削减高达50倍。,[4],error,,8.506,,,,,,,,,,,,,,,,应用返回错误,{}
+q099,cross_page,GPT-3和01模型的参数量分别是多少？,GPT-3的参数量是1750亿，01模型的参数量是100B。,"[5, 6]",ok,"根据知识库内容：
+
+- **GPT-3** 的参数量为 **1750亿**（即 175B）【来源：Document 0, 3.1 节】。  
+- **01模型**（零一万物）的参数量为 **100B**（即 1000亿）【来源：Document 0, 3.3 节】。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",65.384,63.439,"[5, 6, 1, 2, 3, 8, 9, 7, 4]",[],True,False,,,,,,,1.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"
+q100,cross_page,DeepSeek-V3中专门处理数学和编码等任务的组件，以及AlphaCode所专注的问题类型分别是什么？,DeepSeek-V3中专门处理数学和编码等任务的组件是专家混合（MoE）架构中的专家；AlphaCode所专注的问题类型是编程竞赛问题求解。,"[7, 8]",ok,"- **DeepSeek-V3** 中专门处理数学和编码等任务的组件是其 **专家混合（MoE）架构中的特定专家（specialized experts）**。知识库明确指出：“DeepSeek-V3……采用专家混合（MoE）架构，将模型划分为专门处理数学和编码等任务的组件”[ID:3]。
+
+- **AlphaCode** 专注于 **编程竞赛问题求解**。依据原文：“AlphaCode：专注于编程竞赛问题求解。”[ID:2]。
+
+✅ 引用支撑均直接来自《大模型入门.pdf》中对应ID段落。<p style='color:#a16207'>⚠ 视觉模型首段响应超时。，本次回答仅基于文本切片生成，页图未参与理解。</p>",66.862,64.312,"[1, 2, 3, 5, 6, 8, 9, 7, 4]",[],True,False,,,,,,,0.0,1.0,0.0,0.0,,"{""context_precision"": ""InstructorRetryException"", ""context_recall"": ""InstructorRetryException"", ""faithfulness"": ""InstructorRetryException"", ""answer_relevancy"": ""InstructorRetryException"", ""factual_correctness"": ""InstructorRetryException""}"

@@ -1,0 +1,35 @@
+[
+  {
+    "question": "人工智能就业课的课程版本是什么？",
+    "ground_truth": "V6.0",
+    "context": ["人工智能就业课当前的课程版本是V6.0。"],
+    "expected_scores": {"首条检索命中": 1, "答案精确匹配": 1}
+  },
+  {
+    "question": "课程回放的有效期是多少？",
+    "ground_truth": "90天",
+    "context": ["课程回放的有效期为90天，从购课当天起算。"],
+    "expected_scores": {"首条检索命中": 1, "答案精确匹配": 1}
+  },
+  {
+    "question": "实验作业应提交到哪个平台？",
+    "ground_truth": "学习工作台",
+    "context": ["实验作业统一提交到学习工作台，教师会在平台上批改。"],
+    "distractors": ["常见问题：实验作业应提交到哪个平台？请查阅本节的提交说明。"],
+    "expected_scores": {"首条检索命中": 0, "答案精确匹配": 1}
+  },
+  {
+    "question": "周末班的上课地点在哪里？",
+    "ground_truth": "教学楼B座",
+    "context": ["双休日授课统一安排在教学楼B座。"],
+    "distractors": ["工作日班的上课地点在教学楼A座，周末班的地点以课程通知为准。"],
+    "expected_scores": {"首条检索命中": 0, "答案精确匹配": 0}
+  },
+  {
+    "question": "Python 阶段测验的满分是多少？",
+    "ground_truth": "45分",
+    "context": ["Python 阶段测验的满分以评分细则为准，这一页只说明测验入口。"],
+    "reference_evidence": "Python 阶段测验评分细则规定满分为45分。",
+    "expected_scores": {"首条检索命中": 1, "答案精确匹配": 0}
+  }
+]

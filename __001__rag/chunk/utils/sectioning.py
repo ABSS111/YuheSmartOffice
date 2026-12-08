@@ -5,6 +5,7 @@ from __future__ import annotations
 # 1. Python 标准库
 import csv
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from io import StringIO
 from typing import Any
@@ -101,38 +102,89 @@ def split_markdown_sections(
     return [TextSection(title=None, content=text, page=default_page, metadata=dict(metadata or {}))] if text else []
 
 
-def split_text_by_token_budget(text: str, max_tokens: int, delimiter: str = "\n\n") -> list[str]:
-    """Split text into chunks no larger than an approximate token budget."""
-    cleaned = (text or "").strip()
-    if not cleaned:
-        return []
-    max_tokens = max(int(max_tokens or 0), 1)
-    if estimate_token_count(cleaned) <= max_tokens:
-        return [cleaned]
+DEFAULT_CHUNK_OVERLAP = 64
+_SENTENCE_BOUNDARY = re.compile(r"[。！？.!?](?:\s+|(?=[^\x00-\x7f]))|\n+")
 
-    parts = [part.strip() for part in cleaned.split(delimiter) if part.strip()] if delimiter else []
-    if len(parts) <= 1:
-        parts = [part.strip() for part in re.split(r"(?<=[。！？.!?])\s+|\n+", cleaned) if part.strip()]
-    if len(parts) <= 1:
-        return _hard_split_by_chars(cleaned, max_tokens)
 
-    chunks: list[str] = []
-    current: list[str] = []
-    for part in parts:
-        candidate = delimiter.join([*current, part]) if current and delimiter else "\n\n".join([*current, part])
-        if current and estimate_token_count(candidate) > max_tokens:
-            chunks.append((delimiter if delimiter else "\n\n").join(current).strip())
-            current = [part]
-        elif estimate_token_count(part) > max_tokens:
-            if current:
-                chunks.append((delimiter if delimiter else "\n\n").join(current).strip())
-                current = []
-            chunks.extend(_hard_split_by_chars(part, max_tokens))
+def configured_chunk_overlap(config: dict[str, Any]) -> int:
+    value = config.get("chunk_overlap")
+    return DEFAULT_CHUNK_OVERLAP if value is None else max(0, int(value))
+
+
+def _fitting_length(text: str, budget: int, count_tokens: Callable[[str], int], *, tail: bool = False) -> int:
+    """Find a character boundary using the same token counter as the chunk."""
+    # Grow from the relevant edge so a long document isn't retokenized for each block.
+    low, high = 0, min(32, len(text))
+    while high < len(text):
+        candidate = text[-high:] if tail else text[:high]
+        if count_tokens(candidate) > budget:
+            break
+        low, high = high, min(high * 2, len(text))
+    while low < high:
+        middle = (low + high + 1) // 2
+        candidate = text[-middle:] if tail else text[:middle]
+        if count_tokens(candidate) <= budget:
+            low = middle
         else:
-            current.append(part)
-    if current:
-        chunks.append((delimiter if delimiter else "\n\n").join(current).strip())
-    return [chunk for chunk in chunks if chunk]
+            high = middle - 1
+    return low
+
+
+def chunk_overlap_tail(
+    text: str, budget: int, count_tokens: Callable[[str], int] = estimate_token_count
+) -> str:
+    if budget <= 0 or not text:
+        return ""
+    length = _fitting_length(text, budget, count_tokens, tail=True)
+    tail = text[-length:].strip() if length else ""
+    if length == len(text):
+        return tail
+
+    # Prefer a complete sentence when it retains a useful share of the overlap.
+    for boundary in _SENTENCE_BOUNDARY.finditer(tail):
+        suffix = tail[boundary.end():].strip()
+        if count_tokens(suffix) >= budget // 2:
+            return suffix
+        break
+    return tail
+
+
+def split_text_by_token_budget(
+    text: str,
+    max_tokens: int,
+    delimiter: str = "\n\n",
+    *,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
+    count_tokens: Callable[[str], int] = estimate_token_count,
+) -> list[str]:
+    """Keep the previous chunk's tail inside the next chunk's token budget."""
+    remaining = (text or "").strip()
+    max_tokens = max(int(max_tokens or 0), 1)
+    # Reserve room for new text even when a small chunk budget is configured.
+    overlap = min(max(overlap, 0), max_tokens // 2)
+    chunks: list[str] = []
+    while remaining:
+        prefix = chunk_overlap_tail(chunks[-1], overlap, count_tokens) if chunks else ""
+        prefix = f"{prefix}\n" if prefix else ""
+        if count_tokens(prefix + remaining[:1]) > max_tokens:
+            prefix = ""
+
+        end = _fitting_length(prefix + remaining, max_tokens, count_tokens) - len(prefix)
+        if end >= len(remaining):
+            chunks.append((prefix + remaining).strip())
+            break
+
+        # Prefer paragraph and sentence breaks before falling back to a character boundary.
+        end = max(1, end)
+        window = remaining[:end]
+        paragraph = window.rfind(delimiter) + len(delimiter) if delimiter and delimiter in window else 0
+        sentence = max((match.end() for match in _SENTENCE_BOUNDARY.finditer(window)), default=0)
+        boundary = paragraph if paragraph >= end // 2 else sentence
+        if boundary > 0 and boundary >= end // 2:
+            end = boundary
+        chunks.append((prefix + remaining[:end]).strip())
+        remaining = remaining[end:].lstrip()
+    return chunks
 
 
 def extract_markdown_tables(markdown_content: str) -> list[TextSection]:
@@ -181,11 +233,6 @@ def extract_tag_sections(text: str) -> list[TextSection]:
         if content and tags:
             sections.append(TextSection(title=None, content=content, metadata={"tag_kwd": tags}))
     return sections
-
-
-def _hard_split_by_chars(text: str, max_tokens: int) -> list[str]:
-    approx_chars = max(max_tokens * 2, 200)
-    return [text[idx : idx + approx_chars].strip() for idx in range(0, len(text), approx_chars) if text[idx : idx + approx_chars].strip()]
 
 
 def _compact_line(text: str) -> str:

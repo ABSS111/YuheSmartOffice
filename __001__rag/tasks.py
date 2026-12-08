@@ -30,21 +30,23 @@ from loguru import logger
 # 3. 本地应用
 from __001__rag.cache.result_version import bump_answer_cache_version
 from __001__rag.chunk import ChunkContext, chunk_document
+from __001__rag.parse.utils.page_locations import PageLocations, pdf_page_sources
 from __001__rag.models import (
     RUN_CANCEL,
     RUN_ERROR,
     RUN_IDLE,
     RUN_RUNNING,
     Document,
+    DocumentVersion,
     Knowledgebase,
     Task,
 )
 from __001__rag.parse import ParserContext, parse_document_to_markdown
 from __001__rag.storage import minio_service
-from __001__rag.task import chunk_to_dict
+from __001__rag.task import chunk_to_dict, version_chunk_data
 from __001__rag.task.aggregate import finalize_document
 from __001__rag.task.process_chunk import process_chunk_and_index
-from __001__rag.utils import get_uuid
+from __001__rag.utils import get_uuid, sha256_bytes
 from __001__rag.utils.db import append_progress_msg_expr
 
 
@@ -149,11 +151,14 @@ def _run_parse_and_dispatch(doc: Any, task_id: str, celery_task_id: str) -> None
 
     kb = Knowledgebase.objects.filter(id=doc.kb_id).first()
     rag_mode = (getattr(kb, "rag_mode", None) or "text") if kb else "text"
+    version = DocumentVersion.objects.filter(document_id=doc_id, is_current="1").first()
     local_path = _materialize_upload(doc, file_bytes)
     if rag_mode in {"vision", "hybrid"}:
         from __010__colpali.tasks import index_vision_document
 
-        index_vision_document.apply_async(args=[doc_id, local_path], queue="vision")
+        index_vision_document.apply_async(
+            args=[doc_id, local_path], kwargs={"version_id": version.id if version else ""}, queue="vision",
+        )
         logger.info("已投递视觉建索 doc_id={} mode={}", doc_id, rag_mode)
     if rag_mode == "vision":
         _update_task_progress(task_id, 0.4, "仅视觉模式：已交给 ColPali 队列", doc_id=doc_id, started_at=started_at)
@@ -174,35 +179,13 @@ def _run_parse_and_dispatch(doc: Any, task_id: str, celery_task_id: str) -> None
     parser_id: str = doc.parser_id or "mineru"
     chunker_id: str = getattr(doc, "chunker_id", None) or "pdf_llm"
     chunker_config: dict[str, Any] = getattr(doc, "chunker_config", None) or {}
-
     def progress_callback(progress: float, message: str) -> None:
         mapped_progress = 0.1 + max(min(progress, 1.0), 0.0) * 0.2
         _update_task_progress(task_id, mapped_progress, message, doc_id=doc_id, started_at=started_at)
 
     _update_task_progress(task_id, 0.15, f"使用解析器 [{parser_id}] 处理中…", doc_id=doc_id, started_at=started_at)
-    parsed_document = parse_document_to_markdown(
-        file_bytes=file_bytes,
-        context=ParserContext(
-            doc_id=doc.id,
-            kb_id=doc.kb_id,
-            filename=doc.name or doc.location or doc.id,
-            parser_id=parser_id,
-            config={"callback": progress_callback},
-        ),
-    )
-    markdown_content = "\n\n".join(
-        element.content for element in parsed_document.elements if element.content
-    )
-    _update_task_progress(task_id, 0.30, "文档已解析为 Markdown，开始切分…", doc_id=doc_id, started_at=started_at)
-    chunks = chunk_document(
-        document=parsed_document,
-        context=ChunkContext(
-            doc_id=doc.id,
-            kb_id=doc.kb_id,
-            parser_id=parser_id,
-            chunker_id=chunker_id,
-            config={**chunker_config, "callback": progress_callback},
-        ),
+    chunks, markdown_chars, element_count = prepare_text_chunks(
+        doc, file_bytes, doc.name or doc.location or doc.id, rag_mode, progress_callback,
     )
     _update_task_progress(task_id, 0.30, "文档切分完成，分发子任务…", doc_id=doc_id, started_at=started_at)
 
@@ -211,6 +194,9 @@ def _run_parse_and_dispatch(doc: Any, task_id: str, celery_task_id: str) -> None
     auto_questions = int(chunker_config.get("auto_questions", 5))
 
     chunks_data = [chunk_to_dict(c, idx=i) for i, c in enumerate(chunks)]
+    if version:
+        for chunk_data in chunks_data:
+            version_chunk_data(chunk_data, version)
     doc_name = doc.name or doc.location or doc.id
     total_chunks = len(chunks_data)
 
@@ -257,14 +243,15 @@ def _run_parse_and_dispatch(doc: Any, task_id: str, celery_task_id: str) -> None
         chunks_data=chunks_data,
         parser_id=parser_id,
         chunker_id=chunker_id,
-        markdown_chars=len(markdown_content),
-        element_count=len(parsed_document.elements),
+        markdown_chars=markdown_chars,
+        element_count=element_count,
         old_chunk_num=old_chunk_num,
         auto_keywords=auto_keywords,
         auto_questions=auto_questions,
         doc_name=doc_name,
         started_at=started_at.isoformat(),
         start_wall=start_wall,
+        version_id=version.id if version else "",
     )
 
     # solo 单进程下 Redis chord 回调容易丢失；INLINE_CHUNK_TASKS=1 时本进程串行跑完切片。
@@ -305,6 +292,42 @@ def _run_parse_and_dispatch(doc: Any, task_id: str, celery_task_id: str) -> None
     )
 
 
+def prepare_text_chunks(doc, file_bytes, filename, rag_mode, callback):
+    """Shared parser and chunker path for normal indexing and version preparation."""
+    parser_id = doc.parser_id or "mineru"
+    chunker_id = doc.chunker_id or "pdf_llm"
+    track_pages = rag_mode == "hybrid" and filename.lower().endswith(".pdf")
+    parsed = parse_document_to_markdown(
+        file_bytes, ParserContext(
+            doc_id=doc.id, kb_id=doc.kb_id, filename=filename, parser_id=parser_id,
+            config={"callback": callback, "include_page_sources": track_pages},
+        ),
+    )
+    markdown = "\n\n".join(element.content for element in parsed.elements if element.content)
+    if track_pages and not parsed.page_sources:
+        try:
+            parsed.page_sources = pdf_page_sources(file_bytes)
+        except Exception:
+            logger.warning("无法读取 PDF 来源页 doc_id={}", doc.id)
+    callback(1.0, "文档已解析为 Markdown，开始切分…")
+    chunks = chunk_document(parsed, ChunkContext(
+        doc_id=doc.id, kb_id=doc.kb_id, parser_id=parser_id, chunker_id=chunker_id,
+        config={**(doc.chunker_config or {}), "callback": callback},
+    ))
+    if track_pages:
+        # Carry the physical PDF page numbers through text indexing.
+        page_locations = PageLocations(parsed.page_sources)
+        source_sha256 = sha256_bytes(file_bytes)
+        for chunk in chunks:
+            if "page_nums_int" not in chunk.metadata:
+                pages = [chunk.page] if type(chunk.page) is int and chunk.page > 0 else page_locations.locate(chunk.content)
+                if pages:
+                    chunk.metadata["page_nums_int"] = pages
+            if chunk.metadata.get("page_nums_int"):
+                chunk.metadata["source_sha256_kwd"] = source_sha256
+    return chunks, len(markdown), len(parsed.elements)
+
+
 def _materialize_upload(doc: Any, file_bytes: bytes) -> str:
     """把 MinIO 字节落到本地工作副本，供 ColPali 读盘。"""
     from __010__colpali.paths import UPLOAD_DIR
@@ -312,7 +335,8 @@ def _materialize_upload(doc: Any, file_bytes: bytes) -> str:
     folder = os.path.join(UPLOAD_DIR, doc.kb_id)
     os.makedirs(folder, exist_ok=True)
     suffix = os.path.splitext(doc.name or "")[1]
-    filename = f"{doc.id}{suffix or '.bin'}"
+    identity = os.path.basename(doc.location) if (doc.location or "").startswith("versions/") else doc.id
+    filename = f"{identity}{suffix or '.bin'}"
     path = os.path.join(folder, filename)
     with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
         temp_path = f.name

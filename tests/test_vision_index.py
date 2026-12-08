@@ -119,3 +119,35 @@ def test_replacing_document_keeps_other_page_mappings_in_sync():
     assert model.collection == {0: "image-b"}
     assert model.doc_ids == {2}
     assert model.doc_id_to_metadata == {2: {"document_id": "b"}}
+
+
+def test_failed_commit_restores_byaldi_snapshot_after_replacing_document(byaldi, tmp_path, monkeypatch):
+    index = tmp_path / "kb-a"
+    _write_index(byaldi, index, 1)
+    byaldi[0].srsly.write_gzip_json(index / "metadata.json.gz", {
+        "1": {"document_id": "doc", "version_id": "v1", "content_sha256": "old"},
+    })
+    source = tmp_path / "v2.pdf"
+    source.write_bytes(b"version two")
+
+    def add(self, _path, *, metadata, **_kwargs):
+        # Replace the page arrays as the real encoder would, with a tiny fixture embedding.
+        assert not self.model.indexed_embeddings
+        staged = Path(self.model.index_root) / "kb-a"
+        _write_index(byaldi, staged, 2)
+        byaldi[0].srsly.write_gzip_json(staged / "metadata.json.gz", {"2": metadata})
+
+    monkeypatch.setattr(byaldi[0].VisionIndex, "add_to_index", add)
+    monkeypatch.setattr("__010__colpali.index.converters.convert_file_to_pdf", lambda path: path)
+    document = vision_index.VisionDocument(str(source), "doc", "v2.pdf", "v2")
+
+    with pytest.raises(ValueError, match="commit failed"):
+        with vision_index.stage_vision_document("kb-a", document, str(tmp_path)) as publish:
+            assert byaldi[0].srsly.read_gzip_json(index / "metadata.json.gz")["1"]["version_id"] == "v1"
+            publish()
+            assert byaldi[0].srsly.read_gzip_json(index / "metadata.json.gz")["2"]["version_id"] == "v2"
+            raise ValueError("commit failed")
+
+    active = vision_index.get_vision_model("kb-a", str(tmp_path)).model
+    assert active.doc_id_to_metadata[1]["version_id"] == "v1"
+    assert active.collection == {0: "image-1"}

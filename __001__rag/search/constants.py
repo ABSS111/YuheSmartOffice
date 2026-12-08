@@ -13,6 +13,7 @@ TEXT_SEARCH_FIELDS = [
 CHUNK_SELECT_FIELDS = [
     "id",
     "doc_id",
+    "document_version_id_kwd",
     "docnm_kwd",
     "content_with_weight",
     "important_kwd",
@@ -33,6 +34,6 @@ CHUNK_SELECT_FIELDS = [
 CHUNK_SELECT_FIELDS_WITH_KB = [
     "id", "doc_id", "docnm_kwd", "content_with_weight",
     "important_kwd", "question_kwd", "img_id", "available_int",
-    "position_int", "parent_group_id", "chunk_order", "kb_id",
+    "position_int", "parent_group_id", "chunk_order", "kb_id", "page", "page_nums_int", "source_sha256_kwd", "document_version_id_kwd",
     "chunk_title_kwd", "create_time", "create_timestamp_flt", "tag_kwd",
 ]

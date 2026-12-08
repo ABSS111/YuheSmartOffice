@@ -8,6 +8,7 @@ import os
 import sys
 
 from pathlib import Path
+from corsheaders.defaults import default_headers
 from loguru import logger
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -163,6 +164,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_HEADERS = True
+CORS_ALLOW_HEADERS = [*default_headers, "x-tenant-id", "x-user-id", "upload-offset"]
 CORS_ALLOW_METHODS = [
     "DELETE",
     "GET",
@@ -225,6 +227,11 @@ _vision_prewarm = os.environ.get("VISION_PREWARM_ON_STARTUP")
 VISION_PREWARM_ON_STARTUP = (
     None if _vision_prewarm is None else _vision_prewarm.lower() in {"1", "true", "yes"}
 )
+_local_models_dir = Path(os.environ.get("LOCAL_MODELS_DIR", "").strip() or BASE_DIR.parent / "models")
+SSCD_MODEL_PATH = os.environ.get(
+    "SSCD_MODEL_PATH", str(_local_models_dir / "sscd" / "sscd_disc_mixup.torchscript.pt")
+).strip()
+SSCD_SIMILARITY_THRESHOLD = float(os.environ.get("SSCD_SIMILARITY_THRESHOLD", "0.90"))
 
 # Celery
 
@@ -260,6 +267,7 @@ CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_IMPORTS = [
     "__001__rag.task.aggregate",
     "__001__rag.task.process_chunk",
+    "__003__document.versions",
 ]
 if os.environ.get("ENABLE_VISION_WORKER", "False").lower() in ("true", "1", "yes"):
     CELERY_IMPORTS.append("__010__colpali.tasks")

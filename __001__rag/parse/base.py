@@ -40,6 +40,7 @@ class ParsedDocument:
     filename: str
     elements: list[ParsedElement]
     metadata: dict[str, Any] = field(default_factory=dict)
+    page_sources: dict[int, str] = field(default_factory=dict)
 
 
 class BaseParser(ABC):

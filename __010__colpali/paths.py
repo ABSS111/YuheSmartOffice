@@ -27,6 +27,21 @@ def page_abs_path(image: str) -> str:
     return os.path.join(PAGE_IMAGE_DIR, page_relpath(image))
 
 
+def local_upload_path(document) -> str | None:
+    if document.location and os.path.isabs(document.location) and os.path.isfile(document.location):
+        return document.location
+    suffix = os.path.splitext(document.name or "")[1]
+    location = document.location or ""
+    identity = os.path.basename(location) if location.startswith("versions/") else document.id
+    unique_candidate = os.path.join(UPLOAD_DIR, document.kb_id, f"{identity}{suffix or '.bin'}")
+    if os.path.isfile(unique_candidate):
+        return unique_candidate
+    candidate = os.path.join(UPLOAD_DIR, document.kb_id, document.name or "")
+    if document.name and os.path.isfile(candidate):
+        return candidate
+    return None
+
+
 DATA_DIR = _data_dir("data")
 UPLOAD_DIR = _data_dir("data/uploads")
 PAGE_IMAGE_DIR = _data_dir("data/page_images")

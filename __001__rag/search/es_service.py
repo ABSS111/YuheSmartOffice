@@ -292,7 +292,14 @@ class ESService:
         return self.update_chunks(kb_id, chunk_ids, {"doc_id": doc_id, "docnm_kwd": doc_name})
 
     def update_doc_available(self, kb_id: str, doc_id: str, available: int) -> bool:
-        """同步文档下所有切片的可用状态。"""
+        """启停文档时，只有其当前版本可以恢复可用。"""
+        from __001__rag.models import DocumentVersion
+
+        versions = DocumentVersion.objects.filter(document_id=doc_id, kb_id=kb_id)
+        current = versions.filter(is_current="1").values_list("id", flat=True).first()
+        if current:
+            initial = versions.filter(version=1).values_list("id", flat=True).first()
+            return self.switch_document_version(kb_id, doc_id, current, initial, available) > 0
         index_name = self.chunk_index_name(kb_id)
         if not self.index_exists(index_name, kb_id):
             return False
@@ -300,6 +307,52 @@ class ESService:
             {"doc_id": doc_id}, {"available_int": available}, index_name, kb_id,
         )
         return count > 0
+
+    def switch_document_version(self, kb_id, doc_id, version_id, initial_id, available):
+        index = self.chunk_index_name(kb_id)
+        if not self.index_exists(index, kb_id):
+            return 0
+        query = self._build_filter_query({"doc_id": doc_id}, kb_id)
+        # Adopt existing unversioned chunks as v1 and switch the whole document in one request.
+        script = {
+            "lang": "painless",
+            "source": (
+                "def v = ctx._source.document_version_id_kwd; "
+                "if (v == null && params.initial != null) { "
+                "v = params.initial; ctx._source.document_version_id_kwd = v; } "
+                "ctx._source.available_int = params.target == v ? params.available : 0;"
+            ),
+            "params": {"target": version_id, "initial": initial_id, "available": available},
+        }
+        response = self.client.update_by_query(
+            index=index, body={"query": query, "script": script}, refresh=True, conflicts="abort",
+        )
+        if response.get("timed_out") or response.get("failures") or response.get("version_conflicts"):
+            raise RuntimeError("ES 版本状态同步未完整完成")
+        return int(response.get("updated", 0))
+
+    def count_document_version(self, kb_id, doc_id, version_id):
+        index = self.chunk_index_name(kb_id)
+        if not self.index_exists(index, kb_id):
+            return 0
+        query = self._build_filter_query({"doc_id": doc_id, "document_version_id_kwd": version_id}, kb_id)
+        return int(self.client.count(index=index, query=query)["count"])
+
+    def delete_document_version(self, kb_id, doc_id, version_id, *, include_unversioned=False):
+        index = self.chunk_index_name(kb_id)
+        if not self.index_exists(index, kb_id):
+            return 0
+        query = self._build_filter_query({"doc_id": doc_id}, kb_id)
+        version = {"term": {"document_version_id_kwd": version_id}}
+        if include_unversioned:
+            version = {"bool": {"should": [version, {"bool": {"must_not": [
+                {"exists": {"field": "document_version_id_kwd"}},
+            ]}}], "minimum_should_match": 1}}
+        query["bool"]["filter"].append(version)
+        response = self.client.delete_by_query(index=index, query=query, refresh=True, conflicts="abort")
+        if response.get("timed_out") or response.get("failures") or response.get("version_conflicts"):
+            raise RuntimeError("ES 版本切片清理未完整完成")
+        return int(response.get("deleted", 0))
 
     def _update_by_query(
         self, filters: dict[str, Any], values: dict[str, Any], index_name: str, kb_id: str,
@@ -575,7 +628,12 @@ class ESService:
         available_int: int | None = None,
     ) -> SearchResult:
         """按文档分页查询普通切片。"""
+        from __001__rag.models import DocumentVersion
+
         filters: dict[str, Any] = {"doc_id": doc_id}
+        version = DocumentVersion.objects.filter(kb_id=kb_id, document_id=doc_id, is_current="1").first()
+        if version:
+            filters["current_document_version"] = (version.id, version.version == 1)
         if available_int is not None:
             filters["available_int"] = available_int
 
@@ -841,6 +899,14 @@ class ESService:
     ) -> None:
         """将 filter_dict 转换为 ES filter clauses 并追加到 filters 列表。"""
         for key, value in filter_dict.items():
+            if key == "current_document_version":
+                version_id, legacy = value
+                term = {"term": {"document_version_id_kwd": version_id}}
+                if legacy:
+                    missing = {"bool": {"must_not": [{"exists": {"field": "document_version_id_kwd"}}]}}
+                    term = {"bool": {"should": [term, missing], "minimum_should_match": 1}}
+                filters.append(term)
+                continue
             if key == "available_int":
                 if value == 0:
                     filters.append({"range": {"available_int": {"lt": 1}}})

@@ -56,6 +56,9 @@ class MinioService:
     def get(self, bucket: str, name: str) -> bytes:
         return self.storage.get(bucket=bucket, name=name)
 
+    def open_read(self, bucket: str, name: str):
+        return self.storage.open_read(bucket, name)
+
     def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:
         self.storage.rm(bucket=bucket, name=name, strict=strict)
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 # 1. Python 标准库
 from abc import ABC, abstractmethod
+from io import BytesIO
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import BinaryIO
@@ -77,6 +78,10 @@ class BaseObjectStorage(ABC):
     def download_bytes(self, bucket: str, name: str) -> bytes:
         """下载对象内容。"""
         return self.get(bucket=bucket, name=name)
+
+    def open_read(self, bucket: str, name: str):
+        """Return a context-managed reader for an object."""
+        return BytesIO(self.get(bucket, name))
 
     @abstractmethod
     def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:

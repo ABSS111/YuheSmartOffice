@@ -19,7 +19,7 @@ from __001__rag.assistant import AssistantConfigError
 from __001__rag.chunk.utils.documents import build_chunk_embedding
 from __001__rag.keyword_extraction import create_keyword_extractor
 from __001__rag.llm.exceptions import LLMAuthError, LLMConfigError
-from __001__rag.models import DocImagesCache, Document, Task
+from __001__rag.models import DocImagesCache, Document, DocumentVersion, Task
 from __001__rag.nlp.utils.indexing_tokenizer import build_token_metadata, token_string
 from __001__rag.parse.utils.markdown import (
     build_document_image_url,
@@ -45,6 +45,7 @@ def process_chunk_and_index(
     task_id: str = "",
     total_chunks: int = 0,
     started_at: str = "",
+    staged: bool = False,
 ) -> dict[str, Any]:
     """处理单个切片：关键词提取、问题生成、向量生成，然后写入 ES。
 
@@ -129,9 +130,15 @@ def process_chunk_and_index(
 
     # 5. 写入 ES（与检索同一套索引命名，尊重 CHUNK_LEGACY_COMPAT）
     # 可用状态跟随文档当前 status：停用文档的切片即使重解析也保持不可检索
-    available_int = int(
-        Document.objects.filter(id=doc_id).values_list("status", flat=True).first() or "1"
-    )
+    version_id = metadata.get("document_version_id_kwd")
+    available_int = 0
+    if not staged:
+        status = Document.objects.filter(id=doc_id).values_list("status", flat=True).first()
+        if status is None or (version_id and not DocumentVersion.objects.filter(
+            id=version_id, document_id=doc_id, is_current="1",
+        ).exists()):
+            return {"chunk_id": chunk_id, "chunk_idx": chunk_idx, "token_num": 0}
+        available_int = int(status)
     index_name = es_service.chunk_index_name(kb_id)
     row = _chunk_dict_to_index_row(
         chunk_dict, doc_id, doc_name, kb_id, datetime.now(), available_int=available_int,

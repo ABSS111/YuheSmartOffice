@@ -10,13 +10,14 @@ import pathlib
 import re
 import zipfile
 from datetime import datetime
-from typing import Any
+from collections.abc import Callable
+from typing import Any, BinaryIO
 
 # 2. 第三方库
 from celery import current_app
 from django.conf import settings
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import F, Value
 from django.db.models.functions import Greatest
 from django.http import HttpResponse
@@ -44,11 +45,12 @@ from __001__rag.storage import minio_service
 from __001__rag.tasks import parse_document
 from __001__rag.api.utils import doc_to_dict
 from __001__rag.utils import error_response, get_file_extension, get_uuid, success_response
-from __001__rag.utils.document_dedupe import build_document_dedupe_key, choose_canonical_document
+from __001__rag.utils.document_dedupe import choose_canonical_document
 from __001__rag.utils.files import sha256_bytes
 from __001__rag.utils.time import format_datetime
 from __007__rag_conf.utils.support_file import get_parsers_by_file_type
 
+from .file_identity import available_dedupe_key, find_identical_document
 from .serializers import (
     DocBatchDownloadSerializer,
     DocChangeParserSerializer,
@@ -58,6 +60,7 @@ from .serializers import (
     DocRmSerializer,
     DocRunSerializer,
     DocTaskListSerializer,
+    DocVersionActivateSerializer,
     DocVersionListSerializer,
     DocSetMetaSerializer,
 )
@@ -213,10 +216,14 @@ def document_change_status(request: Request) -> Response:
     if denied is not None:
         return denied
 
-    changed = Document.objects.filter(id=doc_id).exclude(status=status).update(
-        status=status,
-        update_date=timezone.now(),
-    )
+    with transaction.atomic():
+        if not Document.objects.select_for_update().filter(id=doc_id).first():
+            return error_response("文档不存在。", code=404)
+        if DocumentVersion.objects.filter(document_id=doc_id, activation_status__in=("queued", "building")).exists():
+            return error_response("文档正在切换版本，请等待切换完成。", code=409)
+        changed = Document.objects.filter(id=doc_id).exclude(status=status).update(
+            status=status, update_date=timezone.now(),
+        )
     if not changed:
         return success_response(True)
 
@@ -339,12 +346,15 @@ def document_change_parser(request: Request) -> Response:
         update_fields["chunker_config"] = chunker_config
 
     with transaction.atomic():
+        Document.objects.select_for_update().get(id=doc_id)
+        if DocumentVersion.objects.filter(document_id=doc_id, activation_status__in=("queued", "building")).exists():
+            return error_response("文档正在切换版本，请等待切换完成。", code=409)
         Document.objects.filter(id=doc_id).update(**update_fields)
         _decrement_kb_chunk_num(doc.kb_id, doc.chunk_num)
 
     # 清除旧 chunk 数据（ES）
     if doc.token_num > 0 or doc.chunk_num > 0:
-        _cleanup_doc_es(doc)
+        _cleanup_current_version_chunks(doc)
 
     logger.info("文档解析器切换完成 doc_id={} parser_id={}", doc_id, parser_id)
     return success_response(True)
@@ -711,9 +721,13 @@ def document_version_list(request: Request) -> Response:
     if not ser.is_valid():
         return error_response(str(ser.errors))
     vd = ser.validated_data
-    qs = DocumentVersion.objects.filter(document_id=vd["doc_id"]).order_by("-version")
-    if vd.get("tenant_id"):
-        qs = qs.filter(tenant_id=vd["tenant_id"])
+    doc = Document.objects.filter(id=vd["doc_id"], tenant_id=request_tenant_id(request)).first()
+    if doc is None:
+        return error_response("文档不存在。", code=404)
+    denied = require_kb_access(request, doc.kb_id, "read")
+    if denied is not None:
+        return denied
+    qs = DocumentVersion.objects.filter(document_id=doc.id, kb_id=doc.kb_id).order_by("-version")
     return success_response([{
         "id": row.id,
         "tenant_id": row.tenant_id,
@@ -724,9 +738,45 @@ def document_version_list(request: Request) -> Response:
         "file_size": row.file_size,
         "location": row.location or "",
         "is_current": row.is_current,
+        "activation_status": row.activation_status,
+        "activation_error": row.activation_error,
         "created_by": row.created_by or "",
         "create_date": format_datetime(row.create_date),
     } for row in qs[:100]])
+
+
+@api_view(["POST"])
+def document_version_activate(request: Request) -> Response:
+    from .versions import VersionConflict, queue_document_version
+
+    denied = require_role(request, "editor")
+    if denied is not None:
+        return denied
+    ser = DocVersionActivateSerializer(data=request.data)
+    if not ser.is_valid():
+        return error_response(str(ser.errors))
+    vd = ser.validated_data
+    doc = Document.objects.filter(id=vd["doc_id"], tenant_id=request_tenant_id(request)).first()
+    if doc is None:
+        return error_response("文档不存在。", code=404)
+    denied = require_kb_access(request, doc.kb_id, "write")
+    if denied is not None:
+        return denied
+    version = DocumentVersion.objects.filter(id=vd["version_id"], document_id=doc.id, kb_id=doc.kb_id).first()
+    if version is None:
+        return error_response("该文档版本不存在。", code=404)
+    try:
+        version = queue_document_version(doc, version)
+    except VersionConflict as exc:
+        return error_response(str(exc), code=409)
+    except Exception:
+        logger.exception("版本切换任务入队失败 doc_id={} version_id={}", doc.id, version.id)
+        return error_response("版本切换任务暂时无法提交，请重试。", code=503)
+    write_audit(
+        tenant_id=doc.tenant_id, user_id=request_user_id(request), action="activate_version",
+        resource_type="document", detail={"doc_id": doc.id, "version_id": version.id},
+    )
+    return success_response({"version_id": version.id, "status": version.activation_status, "is_current": version.is_current})
 
 
 def _heal_completed_document(doc: Document) -> None:
@@ -801,23 +851,37 @@ def _upload_single_file(
     """
     file_data: bytes = file_obj.read()
     file_name: str = file_obj.name
-    file_size: int = len(file_data)
-    file_ext: str = pathlib.Path(file_name).suffix.lstrip(".").lower()
     content_type: str = file_obj.content_type or "application/octet-stream"
-
-    tenant_id = getattr(kb, "tenant_id", "default") or "default"
-    content_sha256 = sha256_bytes(file_data)
-    dedupe_key = build_document_dedupe_key(tenant_id, kb.id, content_sha256)
-    existing = _find_or_claim_duplicate(
-        tenant_id=tenant_id,
-        kb=kb,
-        content_sha256=content_sha256,
-        dedupe_key=dedupe_key,
+    return _register_uploaded_file(
+        kb, file_name=file_name, file_size=len(file_data), content_sha256=sha256_bytes(file_data),
+        embd_id=embd_id, parser_id=parser_id, chunker_id=chunker_id, chunker_config=chunker_config,
+        source=io.BytesIO(file_data),
+        write_object=lambda bucket, name: minio_service.put(bucket, name, file_data, content_type),
     )
+
+
+def _register_uploaded_file(
+    kb: Knowledgebase,
+    *,
+    file_name: str,
+    file_size: int,
+    content_sha256: str,
+    embd_id: str,
+    parser_id: str,
+    chunker_id: str,
+    chunker_config: dict[str, Any],
+    source: BinaryIO,
+    write_object: Callable[[str, str], None],
+    doc_id: str | None = None,
+) -> dict[str, Any]:
+    """共享对象写入、整文件去重以及文档登记逻辑。"""
+    file_ext = pathlib.Path(file_name).suffix.lstrip(".").lower()
+    tenant_id = getattr(kb, "tenant_id", "default") or "default"
+    existing = find_identical_document(kb, content_sha256, source)
     if existing is not None:
         return _upload_result(existing, duplicate=True, uploaded_name=file_name)
 
-    doc_id = get_uuid()
+    doc_id = doc_id or get_uuid()
     file_id = get_uuid()
     f2d_id = get_uuid()
     bucket = minio_service.normalize_bucket(kb.id)
@@ -825,11 +889,17 @@ def _upload_single_file(
     object_name = doc_id
 
     # 上传到 MinIO
-    minio_service.put(bucket, object_name, file_data, content_type)
+    write_object(bucket, object_name)
 
     try:
         with transaction.atomic():
-            # 唯一去重键负责处理并发的相同文件上传。
+            # Upload first, then serialize registration so concurrent matches are compared too.
+            Knowledgebase.objects.select_for_update().only("id").get(id=kb.id)
+            existing = find_identical_document(kb, content_sha256, source)
+            if existing is not None:
+                minio_service.rm(bucket, object_name)
+                return _upload_result(existing, duplicate=True, uploaded_name=file_name)
+            dedupe_key = available_dedupe_key(kb, content_sha256, doc_id)
             doc = Document.objects.create(
                 id=doc_id,
                 kb_id=kb.id,
@@ -877,6 +947,7 @@ def _upload_single_file(
                 file_name=file_name,
                 file_size=file_size,
                 location=object_name,
+                content_sha256=content_sha256,
                 is_current="1",
                 created_by=kb.created_by,
             )
@@ -884,18 +955,6 @@ def _upload_single_file(
                 doc_num=F("doc_num") + 1,
                 update_date=timezone.now(),
             )
-    except IntegrityError:
-        # A concurrent request may win after the initial lookup. New object keys are
-        # document-specific, so the losing request can safely remove its own object.
-        minio_service.rm(bucket, object_name)
-        winner = Document.objects.filter(
-            tenant_id=tenant_id,
-            kb_id=kb.id,
-            dedupe_key=dedupe_key,
-        ).first()
-        if winner is not None:
-            return _upload_result(winner, duplicate=True, uploaded_name=file_name)
-        raise
     except Exception:
         minio_service.rm(bucket, object_name)
         raise
@@ -908,49 +967,6 @@ def _upload_result(doc: Document, *, duplicate: bool, uploaded_name: str) -> dic
     result["duplicate"] = duplicate
     result["uploaded_name"] = uploaded_name
     return result
-
-
-def _find_or_claim_duplicate(
-    *, tenant_id: str, kb: Knowledgebase, content_sha256: str, dedupe_key: str,
-) -> Document | None:
-    existing = Document.objects.filter(
-        tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
-    ).first()
-    if existing is not None:
-        return existing
-
-    candidates = list(Document.objects.filter(
-        tenant_id=tenant_id,
-        kb_id=kb.id,
-        content_sha256=content_sha256,
-    ))
-    if not candidates:
-        return None
-
-    canonical = next((doc for doc in candidates if doc.dedupe_key == dedupe_key), None)
-    if canonical is None:
-        canonical = choose_canonical_document(candidates, kb.rag_mode or "text")
-    if canonical is None:
-        return None
-
-    try:
-        with transaction.atomic():
-            locked = Document.objects.select_for_update().filter(id=canonical.id).first()
-            if locked is None:
-                return Document.objects.filter(
-                    tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
-                ).first()
-            if locked.dedupe_key != dedupe_key:
-                locked.dedupe_key = dedupe_key
-                locked.save(update_fields=["dedupe_key", "update_date"])
-            return locked
-    except IntegrityError:
-        winner = Document.objects.filter(
-            tenant_id=tenant_id, kb_id=kb.id, dedupe_key=dedupe_key,
-        ).first()
-        if winner is not None:
-            return winner
-        raise
 
 
 def _get_processing_options(kb: Knowledgebase) -> tuple[str, str, str, dict[str, Any]]:
@@ -984,6 +1000,11 @@ def _delete_single_doc(doc_id: str) -> str | None:
 
     try:
         with transaction.atomic():
+            Document.objects.select_for_update().get(id=doc_id)
+            version_rows = DocumentVersion.objects.filter(document_id=doc_id)
+            if version_rows.filter(activation_status__in=("queued", "building")).exists():
+                return "文档正在切换版本，请等待切换完成。"
+            revision_objects = set(version_rows.exclude(location__isnull=True).exclude(location="").values_list("location", flat=True))
             Task.objects.filter(doc_id=doc_id).delete()
 
             f2d_qs = File2Document.objects.filter(document_id=doc_id)
@@ -996,7 +1017,7 @@ def _delete_single_doc(doc_id: str) -> str | None:
             _decrement_kb_stats(kb_id, doc.chunk_num)
 
             # 清理版本记录，避免残留 document_version 导致幽灵版本/同名旧数据
-            DocumentVersion.objects.filter(document_id=doc_id).delete()
+            version_rows.delete()
 
             doc.delete()
 
@@ -1024,6 +1045,9 @@ def _delete_single_doc(doc_id: str) -> str | None:
     # 删除 MinIO 对象（在事务外执行，失败仅记录日志）
     if bucket and object_name:
         minio_service.rm(bucket, object_name)
+    for revision_object in revision_objects - {object_name}:
+        if not DocumentVersion.objects.filter(kb_id=kb_id, location=revision_object).exists():
+            minio_service.rm(minio_service.normalize_bucket(kb_id), revision_object)
 
     # 清除 ES 数据
     _cleanup_doc_es_by_id(kb_id, doc_id)
@@ -1071,13 +1095,17 @@ def _trigger_run(doc_id: str, run: str, delete: bool) -> str | None:
         })
 
     with transaction.atomic():
+        if not Document.objects.select_for_update().filter(id=doc_id).first():
+            return f"文档 {doc_id} 不存在。"
+        if DocumentVersion.objects.filter(document_id=doc_id, activation_status__in=("queued", "building")).exists():
+            return "文档正在切换版本，请等待切换完成。"
         Document.objects.filter(id=doc_id).update(**update_info)
         if delete:
             _decrement_kb_chunk_num(doc.kb_id, doc.chunk_num)
 
     if delete:
         Task.objects.filter(doc_id=doc_id).delete()
-        _cleanup_doc_es(doc)
+        _cleanup_current_version_chunks(doc)
 
     if run == RUN_RUNNING:
         parse_document.delay(doc_id)
@@ -1208,6 +1236,21 @@ def _sync_vision_index(kb_id: str) -> None:
         logger.info("文档状态变更后视觉索引已重建 kb_id={}", kb_id)
     except Exception as exc:
         logger.exception("文档状态变更后视觉索引重建失败 kb_id={}", kb_id)
+
+
+def _cleanup_current_version_chunks(doc: Document) -> int:
+    version = DocumentVersion.objects.filter(document_id=doc.id, is_current="1").first()
+    if not version:
+        return _cleanup_doc_es(doc)
+    try:
+        return es_service.delete_document_version(
+            doc.kb_id, doc.id, version.id, include_unversioned=version.version == 1,
+        )
+    except Exception:
+        logger.exception("清理当前版本切片失败 doc_id={} version_id={}", doc.id, version.id)
+        return 0
+    finally:
+        DocumentVersion.objects.filter(id=version.id).update(text_chunk_count=None)
 
 
 def _cleanup_doc_es(doc: Document) -> int:

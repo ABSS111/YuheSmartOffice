@@ -1,0 +1,8 @@
+{
+  "excluded_from_main_benchmark": true,
+  "question": "大模型入门提到的大语言模型通常有哪些核心能力？",
+  "vision_model": "qwen3-vl-plus",
+  "judge": "qwen3-vl-plus",
+  "image_count": 9,
+  "multimodal_faithfulness": 0.0
+}

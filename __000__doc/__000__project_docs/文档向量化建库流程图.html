@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文档向量化建库流程图</title>
+<style>
+:root{color-scheme:light;--ink:#14243a;--muted:#42546b;--line:#cfd9e5;--blue:#214d93;--violet:#673c99;--teal:#076658;--amber:#784407}
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f7;color:var(--ink);font:18px/1.46 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+.sheet{width:1560px;margin:0 auto;padding:34px 52px 24px;background:#f7f9fc}
+header{padding:0 0 20px;border-bottom:2px solid #d8e1eb;margin-bottom:18px}
+h1{font-size:44px;line-height:1.22;letter-spacing:1px;margin:0 0 8px}
+header p{margin:0;color:var(--muted);font-size:20px}
+.diagram{position:relative;width:1456px}
+.wires{position:absolute;inset:0;z-index:0;overflow:visible;pointer-events:none}
+.node{position:absolute;z-index:1;padding:8px 17px;border-radius:11px;background:#fff;border:1.5px solid var(--line);border-left:5px solid #788ba1;box-shadow:0 2px 5px #17253a0b}
+h2,h3,p{margin:0}
+.node h2{font-size:21px;line-height:1.21;margin:0 0 4px;font-weight:700}
+.line{display:block;font-size:17px;line-height:1.28}
+.line+.line{margin-top:2px}
+.node.text{border-color:#a9c4ea;border-left-color:#3263aa;background:#f1f6ff}
+.node.text h2{color:var(--blue)}
+.node.vision{border-color:#cdb7e5;border-left-color:#8052b4;background:#f8f3ff}
+.node.vision h2{color:var(--violet)}
+.node.store{border-color:#a3cfc3;border-left-color:#268675;background:#ebf7f3}
+.node.store h2{color:var(--teal)}
+.node.decide{background:#fff6df;border-color:#d0ab67;border-left-color:#a77724}
+.node.decide h2{color:var(--amber)}
+.node.muted{background:#f0f3f7;border-color:#c7d2df;border-left-color:#8598ac}
+.node.error{background:#fff0ee;border-color:#e0b8b2;border-left-color:#af574c}
+.node.error h2{color:#8e4137}
+.node.terminal{background:#143354;color:white;border-color:#143354;border-left-color:#208f80}
+.node.terminal code{color:#e3f8f3}
+code{font-family:Consolas,"Microsoft YaHei",monospace;font-size:.95em;overflow-wrap:anywhere}
+.edge-label{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:15px;line-height:1.25;white-space:nowrap;padding:3px 8px;border-radius:5px;background:#f7f9fc;color:#3a506b;font-weight:700}
+.edge-label.text{color:var(--blue)}
+.edge-label.vision{color:var(--violet)}
+.edge-label.error{color:#8e4137}
+.notes{border-top:2px solid #d8e1eb;padding-top:16px}
+.notes>h2{font-size:25px;margin:0 0 11px}
+.note-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.note{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 15px}
+.note h3{font-size:19px;color:#234764;line-height:1.25;margin-bottom:5px}
+.note p{font-size:16px;color:#283b51;line-height:1.48}
+footer{margin-top:15px;font-size:15px;color:#475b74}
+footer a{color:#214d93;text-underline-offset:2px;margin-left:11px}
+@media print{body{background:#fff}.sheet{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<header><h1>文档向量化建库流程图</h1><p>从文件上传和去重，到文本切片、页图多向量建索与状态回写</p></header>
+<div class="diagram" role="group" aria-label="文档向量化建库流程图" style="height:1440px">
+<svg class="wires" width="1456" height="1440" aria-hidden="true"><defs><marker id="arrow-plain" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#6e839b" stroke="none"/></marker><marker id="arrow-text" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#3263aa" stroke="none"/></marker><marker id="arrow-vision" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8052b4" stroke="none"/></marker><marker id="arrow-error" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#a05e54" stroke="none"/></marker><marker id="arrow-loop" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#56728e" stroke="none"/></marker></defs><g fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M400 54 H478" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M928 54 H1030" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M703 104 V141" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M928 194 H1030" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M1243 247 V266 H703 V287" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M928 341 H1030" stroke="#a05e54" marker-end="url(#arrow-error)" stroke-dasharray="6 5"/><path d="M703 395 V427" stroke="#6e839b" marker-end="url(#arrow-plain)"/><path d="M703 528 V550 H350 V586" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M703 528 V550 H1106 V586" stroke="#8052b4" marker-end="url(#arrow-vision)"/><path d="M350 683 V718" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M350 869 V904" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M350 1055 V1090" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M350 1209 V1231" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M1106 683 V718" stroke="#8052b4" marker-end="url(#arrow-vision)"/><path d="M1106 869 V904" stroke="#8052b4" marker-end="url(#arrow-vision)"/><path d="M1106 1055 V1090" stroke="#8052b4" marker-end="url(#arrow-vision)"/><path d="M1106 1209 V1231" stroke="#8052b4" marker-end="url(#arrow-vision)"/><path d="M350 1326 V1343 H703 V1354" stroke="#3263aa" marker-end="url(#arrow-text)"/><path d="M1106 1326 V1343 H753 V1354" stroke="#8052b4" marker-end="url(#arrow-vision)"/></g></svg>
+<section class="node " style="left:0px;top:4px;width:400px;height:100px"><h2>选择知识库并上传</h2><span class="line"><code>multipart/form-data</code> · <code>kb_id</code> + <code>file</code></span><span class="line">校验角色、知识库和文件，失败则退出</span></section>
+<section class="node decide" style="left:478px;top:4px;width:450px;height:100px"><h2>同租户、同库且内容相同？</h2><span class="line">对文件字节计算 <code>SHA-256</code></span><span class="line">与 <code>tenant_id</code>、<code>kb_id</code> 组合生成唯一去重键</span></section>
+<section class="node muted" style="left:1030px;top:4px;width:426px;height:100px"><h2>返回已有文档</h2><span class="line">返回 <code>duplicate=true</code> 和原 <code>doc_id</code></span><span class="line">重复上传到此结束。已有文档可单独发起解析</span></section>
+<section class="node store" style="left:478px;top:141px;width:450px;height:106px"><h2>持久化原件与元数据</h2><span class="line">MinIO 按知识库分桶，以 <code>doc_id</code> 存原件字节</span><span class="line">MySQL 写 <code>document</code>、<code>file</code>、关联与版本</span></section>
+<section class="node " style="left:1030px;top:141px;width:426px;height:106px"><h2>触发解析 · 通过写权限校验后入队</h2><span class="line"><code>POST /v1/document/run</code>，<code>run="2"</code></span><span class="line"><code>delete=true</code> 时先清理该文档的旧文本切片</span></section>
+<section class="node " style="left:478px;top:287px;width:450px;height:108px"><h2>Celery 默认队列领取解析任务</h2><span class="line">Redis 承载队列与结果。MySQL 记录任务进度</span><span class="line">读取 MinIO 原件，写入本地 <code>data/uploads</code></span></section>
+<section class="node error" style="left:1030px;top:292px;width:426px;height:101px"><h2>记录失败或结束执行</h2><span class="line">主任务异常 → 写失败和错误。取消 → 停止</span><span class="line">入队任务遇文档不存在或已失败时直接退出</span></section>
+<section class="node decide" style="left:478px;top:427px;width:450px;height:101px"><h2>知识库模式与文件类型？</h2><span class="line"><code>text</code> 文本 · <code>vision</code> 视觉 · <code>hybrid</code> 混合</span><span class="line">混合 PDF 走双路。混合图片只建页图索引</span></section>
+<section class="node text" style="left:0px;top:586px;width:700px;height:97px"><h2>文本路 · 选择解析器</h2><span class="line">按 <code>parser_id</code> 解析，例如 MinerU、OCRFlux 或 <code>naive</code></span><span class="line">PDF、Word 或文本 → <code>ParsedDocument</code>（Markdown 元素及元数据）</span></section>
+<section class="node decide" style="left:756px;top:586px;width:700px;height:97px"><h2>页图路 · 文件后缀受支持？</h2><span class="line">Celery <code>vision</code> 队列处理 PDF / PNG / JPG / TIFF 等</span><span class="line">支持 → 建页图索引。其他后缀 → 常规任务跳过视觉建索</span></section>
+<section class="node text" style="left:0px;top:718px;width:700px;height:151px"><h2>按 chunker_id 切分</h2><span class="line"><code>mineru</code> 有目录按目录，缺目录按标题。两者均缺则报错</span><span class="line">按章节调用配置模型（本地回退 <code>qwen-plus</code>），解析 <code>---CHUNK---</code></span><span class="line"><code>pdf_llm</code> 走规则分块。OCRFlux 切分器可选 Chinese MacBERT 父子切分</span><span class="line">输出 <code>ChunkItem</code>，保留正文、标题、块编号及可用的页码元数据</span></section>
+<section class="node vision" style="left:756px;top:718px;width:700px;height:151px"><h2>识别整页索引的文档身份</h2><span class="line">计算源文件哈希，关联 <code>document_id</code>、文档名</span><span class="line">按 <code>kb_id</code> 加文件锁，读取已有 Byaldi 索引元数据</span><span class="line">识别该文档是否已经建索以及内容是否变动</span></section>
+<section class="node text" style="left:0px;top:904px;width:700px;height:151px"><h2>每个切片独立抽取特征与向量化</h2><span class="line">分词。按配置生成关键词、问题并去重</span><span class="line">本地环境配置 <code>text-embedding-v3</code>，源码默认 <code>bge-m3@VLLM2</code></span><span class="line">两条向量可用时，标题 × 0.1 +（生成问题或正文）× 0.9</span><span class="line">有向量 → 写 <code>q_{dim}_vec</code>。模型调用失败 → 保留可全文检索的文本块</span></section>
+<section class="node decide" style="left:756px;top:904px;width:700px;height:151px"><h2>同一文档的视觉索引已有记录？</h2><span class="line">索引目录不存在 → 新建。有目录且文档未建索 → 追加</span><span class="line">已有该文档 → 对比内容哈希及元数据</span><span class="line">完全一致 → 复用。仅元数据变动 → 更新元数据</span><span class="line">内容变动 → 移除旧页并重新编码</span></section>
+<section class="node store" style="left:0px;top:1090px;width:700px;height:119px"><h2>Elasticsearch · 全文和稠密向量索引</h2><span class="line"><code>ragflow_{kb_id}</code> · <code>dense_vector</code> 余弦相似度</span><span class="line">JSON 记录含 <code>content_with_weight</code> / 分词字段 / <code>available_int</code></span><span class="line">写入失败 → 切片任务重试，最多 2 次</span></section>
+<section class="node store" style="left:756px;top:1090px;width:700px;height:119px"><h2>Byaldi 0.0.7 · 编码并发布页图索引</h2><span class="line">需要重编码时，PDF 逐页、图片单页交给 ColPali <code>vidore/colpali-v1.2</code></span><span class="line"><code>data/byaldi/{kb_id}/</code> 保存页图多向量 <code>*.pt</code> 和页码/页图 <code>*.json.gz</code></span><span class="line">暂存后发布，优先采用本地模型权重。建索异常 → 记录失败</span></section>
+<section class="node text" style="left:0px;top:1231px;width:700px;height:95px"><h2>更新切片统计和任务状态</h2><span class="line">Celery Chord 汇总。可配置在单进程内顺序执行</span><span class="line">MySQL 更新切片数、Token 数、进度。有切片时记入 <code>text</code></span></section>
+<section class="node vision" style="left:756px;top:1231px;width:700px;height:95px"><h2>更新页数与索引状态</h2><span class="line">MySQL 更新文档及知识库页数，记入 <code>vision</code></span><span class="line">视觉模式与混合图片由视觉任务直接标记完成</span></section>
+<section class="node terminal" style="left:283px;top:1354px;width:890px;height:72px"><h2>按模式核对索引产物</h2><span class="line">混合 PDF 的 <code>index_modes</code> 应包含 <code>text</code> 与 <code>vision</code>，两路各自回写。</span></section>
+<span class="edge-label plain" style="left:978px;top:54px">是</span>
+<span class="edge-label plain" style="left:729px;top:123px">否</span>
+<span class="edge-label error" style="left:978px;top:341px">中断</span>
+<span class="edge-label text" style="left:492px;top:550px">文本／混合非图片</span>
+<span class="edge-label vision" style="left:946px;top:550px">视觉／混合</span>
+<span class="edge-label vision" style="left:1142px;top:700px">支持</span>
+</div>
+<section class="notes"><h2>方案设计说明</h2><div class="note-grid"><section class="note"><h3>存储与去重</h3><p>MySQL <code>yf_vision_rag</code> 管理配置及状态，MinIO 保存原件，Elasticsearch 支撑全文和语义召回，Byaldi 保存版面索引。由 MySQL 唯一去重键处理并发上传，冲突方清理自己刚写的对象。</p></section><section class="note"><h3>建索与启用</h3><p>上传与解析是两个操作。新文档初始停用，ES 检索只取 <code>available_int=1</code>。切换文档状态时同步 ES 可用位并按启用文档重建页图索引。重建工具支持 Word 转 PDF，常规视觉任务的后缀检查只接受 PDF 和指定图片。</p></section><section class="note"><h3>检查混合索引和模型</h3><p>文本与页图各自回写，排查混合 PDF 需检查 <code>index_modes</code> 的两个标记。切片任务使用系统嵌入配置，查询侧优先用知识库 <code>embd_id</code>，配置时应对齐模型与向量维度。</p></section></div></section>
+<footer>源码依据<a href="../../__003__document/views.py">上传与触发解析</a><a href="../../__001__rag/tasks.py">解析任务</a><a href="../../__001__rag/chunk/chunkers.py">切分策略</a><a href="../../__001__rag/chunk/utils/documents.py">文本向量生成</a><a href="../../__010__colpali/tasks.py">视觉任务</a><a href="../../__010__colpali/index/vision_index.py">视觉索引发布</a></footer>
+</main>
+</body>
+</html>

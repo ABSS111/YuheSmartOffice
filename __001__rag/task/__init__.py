@@ -33,6 +33,14 @@ def chunk_to_dict(chunk: ChunkItem, idx: int = 0) -> dict[str, Any]:
     }
 
 
+def version_chunk_data(data, version):
+    data["metadata"]["document_version_id_kwd"] = version.id
+    if version.version > 1:
+        # Keep legacy v1 IDs addressable while isolating newer versions in ES.
+        chunk_id = data["chunk_id"] or data["chunk_idx"]
+        data["chunk_id"] = f"{version.id}_{chunk_id}"
+
+
 def dict_to_chunk(data: dict[str, Any]) -> ChunkItem:
     """从字典还原 ChunkItem。"""
     return ChunkItem(

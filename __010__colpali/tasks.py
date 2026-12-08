@@ -3,26 +3,30 @@ from __future__ import annotations
 import os
 
 from celery import shared_task
+from django.db import transaction
 from django.utils import timezone
 from loguru import logger
 
 from __001__rag.cache.result_version import bump_answer_cache_version
-from __001__rag.models import RUN_DONE, RUN_ERROR, RUN_RUNNING, Document, Knowledgebase
+from __001__rag.models import RUN_DONE, RUN_ERROR, RUN_RUNNING, Document, DocumentVersion, Knowledgebase
 from __010__colpali.index.converters import convert_file_to_pdf, count_pages
-from __010__colpali.index.vision_index import VisionDocument, add_vision_document, rebuild_from_files
+from __010__colpali.index.vision_index import VisionDocument, rebuild_from_files, stage_vision_document
 from __010__colpali.local_paths import get_default_indexer_model
-from __010__colpali.paths import BYALDI_DIR, UPLOAD_DIR
+from __010__colpali.paths import BYALDI_DIR, local_upload_path
 
 _VISUAL_FILE_TYPES = {".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
 
 
 @shared_task(bind=True, max_retries=0, queue="vision")
-def index_vision_document(self, doc_id: str, file_path: str | None = None) -> None:
+def index_vision_document(self, doc_id: str, file_path: str | None = None, version_id: str = "") -> None:
     """ColPali / Byaldi 页图建索。必须用 --pool=solo 的 vision 队列。"""
     try:
         doc = Document.objects.get(id=doc_id)
     except Document.DoesNotExist:
         logger.warning("视觉建索终止：文档不存在 doc_id={}", doc_id)
+        return
+    current = DocumentVersion.objects.filter(document_id=doc_id, is_current="1")
+    if version_id and not current.filter(id=version_id).exists():
         return
 
     kb = Knowledgebase.objects.filter(id=doc.kb_id).first()
@@ -30,7 +34,7 @@ def index_vision_document(self, doc_id: str, file_path: str | None = None) -> No
     if mode not in {"vision", "hybrid"}:
         return
 
-    path = file_path or _local_doc_path(doc)
+    path = file_path or local_upload_path(doc)
     if not path or not os.path.isfile(path):
         _fail(doc, "找不到源文件，无法视觉建索")
         return
@@ -43,9 +47,15 @@ def index_vision_document(self, doc_id: str, file_path: str | None = None) -> No
     try:
         index_path = convert_file_to_pdf(path)
         page_count = count_pages(index_path) or 1
-        changed = add_vision_document(
-            doc.kb_id, VisionDocument(path, doc.id, doc.name), BYALDI_DIR, get_default_indexer_model(),
-        )
+        with stage_vision_document(
+            doc.kb_id, VisionDocument(path, doc.id, doc.name, version_id), BYALDI_DIR, get_default_indexer_model(),
+        ) as publish:
+            with transaction.atomic():
+                if not Document.objects.select_for_update().filter(id=doc_id).first():
+                    return
+                if version_id and not current.filter(id=version_id).exists():
+                    return
+                changed = publish()
         modes = [part for part in (doc.index_modes or "").split(",") if part]
         if "vision" not in modes:
             modes.append("vision")
@@ -74,7 +84,8 @@ def index_vision_document(self, doc_id: str, file_path: str | None = None) -> No
         logger.info("视觉建索完成 doc_id={} kb_id={}", doc_id, doc.kb_id)
     except Exception as exc:
         logger.exception("视觉建索失败 doc_id={}", doc_id)
-        _fail(doc, str(exc))
+        if not version_id or current.filter(id=version_id).exists():
+            _fail(doc, str(exc))
 
 
 def rebuild_kb_vision_index(kb_id: str) -> int:
@@ -86,11 +97,12 @@ def rebuild_kb_vision_index(kb_id: str) -> int:
         return 0
     documents = []
     page_counts = {}
+    version_ids = dict(DocumentVersion.objects.filter(kb_id=kb_id, is_current="1").values_list("document_id", "id"))
     for doc in Document.objects.filter(kb_id=kb_id, status="1"):
-        path = _local_doc_path(doc)
+        path = local_upload_path(doc)
         if path and os.path.splitext(path)[1].lower() in _VISUAL_FILE_TYPES | {".doc", ".docx"}:
             index_path = convert_file_to_pdf(path)
-            documents.append(VisionDocument(path, doc.id, doc.name))
+            documents.append(VisionDocument(path, doc.id, doc.name, version_ids.get(doc.id, "")))
             page_count = count_pages(index_path) or 1
             page_counts[doc.id] = page_count
         elif not path and "vision" in (doc.index_modes or "").split(","):
@@ -102,19 +114,6 @@ def rebuild_kb_vision_index(kb_id: str) -> int:
     Knowledgebase.objects.filter(id=kb_id).update(page_num=page_total or added)
     bump_answer_cache_version(kb_id)
     return page_total or added
-
-
-def _local_doc_path(doc: Document) -> str | None:
-    if doc.location and os.path.isabs(doc.location) and os.path.isfile(doc.location):
-        return doc.location
-    suffix = os.path.splitext(doc.name or "")[1]
-    unique_candidate = os.path.join(UPLOAD_DIR, doc.kb_id, f"{doc.id}{suffix or '.bin'}")
-    if os.path.isfile(unique_candidate):
-        return unique_candidate
-    candidate = os.path.join(UPLOAD_DIR, doc.kb_id, doc.name or "")
-    if doc.name and os.path.isfile(candidate):
-        return candidate
-    return None
 
 
 def _sum_kb_pages(kb_id: str) -> int:

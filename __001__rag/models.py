@@ -1284,6 +1284,12 @@ class DocumentVersion(BaseModel):
     file_name = models.CharField(max_length=255, verbose_name="文件名", help_text="文件名")
     file_size = models.BigIntegerField(default=0, verbose_name="文件大小", help_text="文件大小")
     location = models.CharField(max_length=255, null=True, blank=True, verbose_name="存储位置", help_text="存储位置")
+    content_sha256 = models.CharField(max_length=64, blank=True, default="")
+    activation_status = models.CharField(max_length=16, default="stored")
+    activation_id = models.CharField(max_length=32, blank=True, default="")
+    activation_error = models.TextField(blank=True, default="")
+    text_chunk_count = models.PositiveIntegerField(null=True, blank=True)
+    text_token_count = models.PositiveBigIntegerField(default=0)
     is_current = models.CharField(max_length=1, default="1", db_index=True, verbose_name="当前版本", help_text="1 当前，0 历史")
     created_by = models.CharField(max_length=255, null=True, blank=True, db_index=True, verbose_name="创建人", help_text="创建人")
 
@@ -1292,6 +1298,27 @@ class DocumentVersion(BaseModel):
         verbose_name = "文档版本"
         verbose_name_plural = "文档版本"
         unique_together = [("document_id", "version")]
+
+
+class DocumentUpload(BaseModel):
+    """可恢复上传的业务会话。上传中的文件字节保存在 Redis。"""
+
+    id = models.CharField(max_length=32, primary_key=True)
+    tenant_id = models.CharField(max_length=64)
+    kb_id = models.CharField(max_length=64)
+    user_id = models.CharField(max_length=255)
+    file_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=255)
+    size = models.PositiveBigIntegerField()
+    content_sha256 = models.CharField(max_length=64)
+    confirmed_offset = models.PositiveBigIntegerField(default=0)
+    document_id = models.CharField(max_length=32, blank=True, default="")
+    target_document_id = models.CharField(max_length=64, blank=True, default="")
+    document_version_id = models.CharField(max_length=64, blank=True, default="")
+    duplicate = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "document_upload"
 
 
 class EvaluationQuestion(BaseModel):

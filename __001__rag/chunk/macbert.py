@@ -7,7 +7,6 @@ and tests can inject a lightweight tokenizer object.
 from __future__ import annotations
 
 # 1. Python 标准库
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -16,11 +15,9 @@ from typing import Any
 from django.conf import settings
 
 # 3. 本地应用
+from __001__rag.chunk.utils.sectioning import DEFAULT_CHUNK_OVERLAP, split_text_by_token_budget
 from __001__rag.nlp.utils import estimate_token_count
 from __001__rag.utils import get_uuid
-
-_SENTENCE_RE = re.compile(r"[^。！？.!?\n]+[。！？.!?]?")
-
 
 @dataclass(slots=True)
 class MacBERTChunk:
@@ -42,32 +39,25 @@ class MacBERTChunker:
         model_name: str | None = None,
         chunk_token_num: int | None = None,
         parent_group_size: int | None = None,
+        chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
         tokenizer: Any | None = None,
         tokenizer_loader: Callable[[str], Any] | None = None,
     ) -> None:
         self.model_name = model_name or getattr(settings, "MACBERT_MODEL_NAME", "")
         self.chunk_token_num = int(chunk_token_num or getattr(settings, "MACBERT_CHUNK_TOKEN_NUM", 256) or 256)
         self.parent_group_size = int(parent_group_size or getattr(settings, "MACBERT_PARENT_GROUP_SIZE", 4) or 4)
+        self.chunk_overlap = chunk_overlap
         self._tokenizer = tokenizer
         self._tokenizer_loader = tokenizer_loader
 
     def chunk_text(self, text: str) -> list[MacBERTChunk]:
         """Chunk text into child chunks and group adjacent children by parent id."""
-        sentences = self._sentences(text)
-        if not sentences:
-            return []
-
-        child_texts: list[str] = []
-        current: list[str] = []
-        for sentence in sentences:
-            candidate = "".join([*current, sentence]).strip()
-            if current and self._count_tokens(candidate) > self.chunk_token_num:
-                child_texts.append("".join(current).strip())
-                current = [sentence]
-            else:
-                current.append(sentence)
-        if current:
-            child_texts.append("".join(current).strip())
+        child_texts = split_text_by_token_budget(
+            text,
+            self.chunk_token_num,
+            overlap=self.chunk_overlap,
+            count_tokens=self._count_tokens,
+        )
 
         chunks: list[MacBERTChunk] = []
         parent_group_id = ""
@@ -113,10 +103,6 @@ class MacBERTChunker:
             return self._tokenizer
         except Exception:
             return None
-
-    @staticmethod
-    def _sentences(text: str) -> list[str]:
-        return [match.group(0).strip() for match in _SENTENCE_RE.finditer(text or "") if match.group(0).strip()]
 
 
 def _load_hf_tokenizer(model_name: str) -> Any:

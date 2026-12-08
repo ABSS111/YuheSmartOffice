@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文档管理 · YF Vision RAG</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="../vendor/js-sha256.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5.5L12 13 2 7.5 12 2Z M2 12l10 5.5L22 12 M2 16.5 12 22l10-5.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7 M5 9v12h5v-7h4v7h5V9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6 M8 13h8 M8 17h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6a6 6 0 0 0-5-2H3v15h4a6 6 0 0 1 5 2m0-15a6 6 0 0 1 5-2h4v15h-4a6 6 0 0 0-5 2m0-15v15"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3m-7 13h10"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-1 .6-1.3.9-1.3 2.4m0 3h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5 M7 8l5-5 5 5m-5-5v13"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19H6a4.5 4.5 0 0 1-.8-8.9A6.5 6.5 0 0 1 18 9.5a4.8 4.8 0 0 1 0 9.5h-1 M9 16l3-3 3 3m-3-3v8"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v3m-7 5v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 4v5h-5M4 20v-5h5m11-6a8 8 0 0 0-13-4L4 8m16 8-3 3a8 8 0 0 1-13-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <aside class="sidebar" aria-label="工作台导航">
+    <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><b>YF Vision RAG</b></div>
+    <nav class="nav-group" aria-label="工作台">
+      <button type="button" class="nav-item" data-view="documents" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>文档管理</button>
+      <button type="button" class="nav-item" data-view="tasks"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>任务记录</button>
+    </nav>
+    <nav class="nav-group knowledge-nav" aria-label="知识库">
+      <button type="button" class="nav-item" data-library="product" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>产品资料库</button>
+      <button type="button" class="nav-item" data-library="delivery" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>交付手册库</button>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><svg class="icon breadcrumb-chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>知识库</span><span aria-hidden="true">/</span><strong id="breadcrumb-current">文档管理</strong></div>
+      <span class="demo-badge"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>演示模式</span>
+      <button type="button" id="help" class="icon-button help" aria-label="演示说明" title="演示说明"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="page-heading">
+        <div><h1 id="page-title">文档管理</h1><p id="page-description">上传资料，跟踪解析进度，管理知识库文档。</p></div>
+        <label class="library-picker"><span>知识库</span><span class="select-wrap"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><select id="library" aria-label="知识库"><option value="product">产品资料库</option><option value="delivery">交付手册库</option></select><svg class="icon select-arrow" aria-hidden="true"><use href="#i-down"/></svg></span></label>
+      </div>
+
+      <div id="documents-view">
+        <div class="intake-grid">
+          <section id="upload-panel" class="panel intake-panel" aria-labelledby="upload-title">
+            <h2 id="upload-title"><svg class="icon heading-icon" aria-hidden="true"><use href="#i-upload"/></svg>上传文档</h2>
+            <div id="dropzone" class="dropzone">
+              <svg class="icon cloud" aria-hidden="true"><use href="#i-cloud"/></svg>
+              <strong>拖拽文件到这里</strong>
+              <p>支持 PDF、DOCX、PPTX、TXT、MD、XLSX，单文件 100 MB 以内</p>
+              <button type="button" id="choose-files" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>选择文件</button>
+              <input type="file" id="file-input" accept=".pdf,.docx,.pptx,.txt,.md,.xlsx" multiple hidden>
+            </div>
+            <p id="upload-message" class="inline-message" role="status" hidden></p>
+            <section id="queue" class="queue" hidden aria-labelledby="queue-title">
+              <div class="queue-heading"><h3 id="queue-title">上传队列 <span id="queue-count"></span></h3><button type="button" class="secondary" id="start-upload">开始上传</button></div>
+              <ul id="queue-list"></ul>
+            </section>
+          </section>
+
+          <section class="panel intake-panel flow" aria-labelledby="flow-title">
+            <h2 id="flow-title"><svg class="icon heading-icon" aria-hidden="true"><use href="#i-flow"/></svg>处理流程</h2>
+            <ol class="flow-list">
+              <li><span class="step-marker first"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>上传与校验</h3><p>验证文件格式、大小和内容，跳过重复文件。</p></div></li>
+              <li><span class="step-marker"></span><div><h3>解析与切分</h3><p>提取文本、表格和页面结构，切分为可检索的片段。</p></div></li>
+              <li><span class="step-marker"></span><div><h3>构建索引</h3><p>根据知识库模式生成文本索引或页图索引。</p></div></li>
+            </ol>
+          </section>
+        </div>
+
+        <section class="panel document-panel" aria-labelledby="document-title">
+          <div class="panel-heading"><h2 id="document-title"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>知识库文档 <span class="count" id="document-count"></span></h2><button type="button" class="secondary" id="parse-pending"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>解析待处理</button></div>
+          <div class="toolbar"><div id="filters" class="filters" role="group" aria-label="按文档状态筛选"></div><label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" placeholder="搜索文件名" aria-label="搜索文件名"></label></div>
+          <table class="document-table">
+            <thead><tr><th scope="col">文件名</th><th scope="col">大小</th><th scope="col">状态</th><th scope="col" id="sort-header" aria-sort="descending"><button type="button" class="sort" id="sort-date">更新时间<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button></th><th scope="col">操作</th></tr></thead>
+            <tbody id="document-rows"></tbody>
+          </table>
+          <div class="empty" id="document-empty" hidden><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><strong id="empty-title"></strong><span id="empty-description"></span><button type="button" class="secondary" id="clear-filters" hidden>清除筛选</button></div>
+        </section>
+      </div>
+
+      <section id="tasks-view" class="panel document-panel" aria-labelledby="tasks-title" hidden>
+        <div class="panel-heading"><h2 id="tasks-title"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>解析与索引任务 <span class="count" id="task-count"></span></h2></div>
+        <table class="document-table task-table"><thead><tr><th scope="col">文件名</th><th scope="col">处理阶段</th><th scope="col">状态</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead><tbody id="task-rows"></tbody></table>
+        <div class="empty" id="task-empty" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><strong>暂无解析任务</strong><span>在文档管理中发起解析后，可在这里查看进度。</span><button type="button" class="secondary" data-view="documents">返回文档管理</button></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-heading"><h2 id="detail-title">文档详情</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="关闭详情"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></form></div>
+    <div id="detail-content"></div>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading"><h2 id="help-title">演示说明</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="关闭演示说明"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></form></div>
+    <p>文件在浏览器内读取并计算 SHA-256。上传进度、解析与索引状态由 Demo 模拟，文件内容留在设备上。</p>
+    <p>已登记的文档和任务随浏览器保存。上传队列和暂停进度在当前页面会话内有效。</p>
+  </dialog>
+  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+</body>
+</html>

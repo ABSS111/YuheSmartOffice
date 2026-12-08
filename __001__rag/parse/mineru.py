@@ -21,6 +21,7 @@ from loguru import logger
 # 3. 本地应用
 from __001__rag.models import DocImagesCache, DocToMarkdownCache
 from __001__rag.parse.base import BaseParser, ParsedDocument, ParsedElement, ParserContext
+from __001__rag.parse.utils.page_locations import mineru_page_sources
 from __001__rag.parse.utils.markdown import (
     build_document_image_url,
     decode_base64_image,
@@ -73,11 +74,13 @@ class MinerUParser(BaseParser):
     def parse(self, file_bytes: bytes, context: ParserContext) -> ParsedDocument:
         """解析文档字节为 Markdown。"""
         callback = _get_callback(context)
+        include_pages = bool(context.config.get("include_page_sources"))
         parser_result = self.file_binary_to_markdown_no_split(
             file_bytes,
             doc_id=context.doc_id,
             file_name=context.filename,
             callback=callback,
+            include_pages=include_pages,
         )
         raw_response = parser_result.get("raw_response") or ""
         markdown_content = self.extract_mineru_markdown(raw_response)
@@ -102,6 +105,7 @@ class MinerUParser(BaseParser):
                 "cache_id": parser_result.get("cache_id"),
                 "image_url_map": image_url_map,
             },
+            page_sources=mineru_page_sources(json.loads(raw_response)) if include_pages else {},
         )
 
     def file_binary_to_markdown_no_split(
@@ -110,6 +114,8 @@ class MinerUParser(BaseParser):
         doc_id: str | None = None,
         file_name: str | None = None,
         callback: ProgressCallback | None = None,
+        *,
+        include_pages: bool = False,
     ) -> dict[str, Any]:
         """整份文档二进制提交 MinerU，并缓存瘦身后的原始响应。"""
         callback = callback or _noop_callback
@@ -118,7 +124,7 @@ class MinerUParser(BaseParser):
 
         file_sha256 = sha256_bytes(file_binary)
         cached = self._get_cached_response(file_sha256)
-        if cached:
+        if cached and (not include_pages or _has_requested_pages(cached.markdown_content)):
             callback(0.2, "MinerU 命中 Markdown 缓存")
             return {
                 "cache_id": cached.id,
@@ -131,16 +137,33 @@ class MinerUParser(BaseParser):
         sem.acquire()
         try:
             callback(0.1, "MinerU 上传文档解析")
-            response_body = self._post_file_parse(
-                file_binary=file_binary,
-                upload_name=upload_name,
-                callback=callback,
-            )
+            try:
+                response_body = self._post_file_parse(
+                    file_binary=file_binary,
+                    upload_name=upload_name,
+                    callback=callback,
+                    include_pages=include_pages,
+                )
+            except (requests.RequestException, RuntimeError):
+                if not cached:
+                    raise
+                # A page-source refresh can fail while the previous Markdown remains usable.
+                logger.warning("MinerU 页级解析刷新失败，继续使用 Markdown 缓存 cache_id={}", cached.id)
+                return {
+                    "cache_id": cached.id,
+                    "raw_response": cached.markdown_content,
+                    "image_url_map": self._load_image_url_map(cached.markdown_content),
+                }
             response_body, image_rows, image_url_map = self._normalize_payload_and_collect_images(
                 response_body=response_body,
                 callback=callback,
             )
-            cache_id = get_numeric_id()
+            if include_pages:
+                # Cache the attempted format too, so older servers that omit pages aren't called on every read.
+                payload = json.loads(response_body)
+                payload["_rag_page_sources_requested"] = True
+                response_body = json.dumps(payload, ensure_ascii=False)
+            cache_id = int(cached.pk) if cached else get_numeric_id()
             self._save_cache_and_images(
                 cache_id=cache_id,
                 pdf_sha256=file_sha256,
@@ -155,12 +178,16 @@ class MinerUParser(BaseParser):
         finally:
             sem.release()
 
-    def _post_file_parse(self, file_binary: bytes, upload_name: str, callback: ProgressCallback) -> str:
+    def _post_file_parse(
+        self, file_binary: bytes, upload_name: str, callback: ProgressCallback, *, include_pages: bool = False,
+    ) -> str:
         content_type = get_mineru_mime_type(upload_name)
         files = [("files", (upload_name, file_binary, content_type))]
         _return_images = "true" if getattr(settings, "MINERU_RETURN_IMAGES", True) else "false"
         _backend = getattr(settings, "MINERU_PARSE_BACKEND", "vlm-auto-engine")
         data = {"return_images": _return_images, "backend": _backend}
+        if include_pages:
+            data["return_content_list"] = "true"
         last_error: Exception | None = None
         for attempt in range(self.max_retries):
             try:
@@ -394,6 +421,14 @@ class MinerUParser(BaseParser):
         except Exception:
             logger.info("MinerU 缓存图片 URL 查询失败")
             return {}
+
+
+def _has_requested_pages(raw_response: str) -> bool:
+    try:
+        payload = json.loads(raw_response)
+    except (TypeError, ValueError):
+        return False
+    return isinstance(payload, dict) and bool(payload.get("_rag_page_sources_requested") or mineru_page_sources(payload))
 
 
 def _get_mineru_api_semaphore() -> threading.BoundedSemaphore:

@@ -8,6 +8,7 @@ import pytest
 
 from __005__conversation.utils import service, stream_completion
 from __010__colpali.generate import responder
+from __010__colpali.retrieve import page_dedup
 
 
 def _chunk(text, finish_reason=None):
@@ -22,7 +23,8 @@ def _events(stream):
 
 
 @pytest.fixture
-def vlm_answer(monkeypatch):
+def vlm_answer(monkeypatch, settings):
+    settings.SSCD_MODEL_PATH = ""
     kb = SimpleNamespace(vlm_id="requested-model")
     monkeypatch.setattr(
         stream_completion, "Knowledgebase",
@@ -35,10 +37,10 @@ def vlm_answer(monkeypatch):
     tracker = Mock()
     tracker.render_html.return_value = "<p>生成中</p>"
 
-    def run():
+    def run(pages=None, chunks=()):
         return stream_completion._stream_vlm_answer(
-            question="question", pages=[{"image": "kb/page.png", "page_no": 2}],
-            chunks=[], kb_ids=["kb"], message_id="message", conv=object(),
+            question="question", pages=pages if pages is not None else [{"image": "kb/page.png", "page_no": 2}],
+            chunks=list(chunks), kb_ids=["kb"], message_id="message", conv=object(),
             include_kb_info=False, doc_aggs=[], tracker=tracker, result_cache_key="cache",
         )
 
@@ -74,6 +76,57 @@ def test_vlm_stream_emits_body_before_model_finishes(monkeypatch, vlm_answer):
     assert done["data"] is True
     assert save.call_args.args[3] == "actual-model"
     assert cache.call_args.args[2] == "actual-model"
+
+
+def test_vlm_reads_the_selected_cross_page_images_and_final_text_hits(monkeypatch, vlm_answer):
+    @contextmanager
+    def open_stream(images, query, **kwargs):
+        assert images == ["kb/page.png", "kb/supplement.png"]
+        assert "last text hit" in query
+        yield iter([_chunk("answer", "stop")]), images, "model"
+
+    monkeypatch.setattr(responder, "stream_generate_response", open_stream)
+    run, _, _ = vlm_answer
+    pages = [
+        {"image": "kb/page.png", "page_no": 2},
+        {"image": "kb/supplement.png", "page_no": 3, "supplemental": True},
+    ]
+    chunks = [{"content_with_weight": "first text hit"}] * 6 + [{"content_with_weight": "last text hit"}]
+    events = list(_events(run(pages, chunks)))
+    assert events[-2]["data"]["images"] == ["/media/pages/kb/page.png", "/media/pages/kb/supplement.png"]
+
+
+def test_sscd_removes_duplicate_preview_but_keeps_original_page_refs(monkeypatch, tmp_path, vlm_answer):
+    import numpy as np
+    from django.conf import settings
+
+    model = tmp_path / "sscd.pt"
+    model.touch()
+    monkeypatch.setattr(settings, "SSCD_MODEL_PATH", str(model))
+    monkeypatch.setattr(settings, "SSCD_SIMILARITY_THRESHOLD", 0.9)
+    monkeypatch.setattr(page_dedup, "_descriptors", lambda paths, _: {
+        path: np.array([1, 0]) for path in paths
+    })
+    monkeypatch.setattr(page_dedup, "_source_text", lambda page: page["text"])
+
+    @contextmanager
+    def open_stream(images, query, **kwargs):
+        assert images == ["kb/page.png", "kb/next.png"]
+        yield iter([_chunk("answer", "stop")]), images, "model"
+
+    monkeypatch.setattr(responder, "stream_generate_response", open_stream)
+    run, _, _ = vlm_answer
+    pages = [
+        {"image": "kb/page.png", "page_ref": "a:2", "page_no": 2, "text": "50 mL"},
+        {"image": "kb/next.png", "page_ref": "a:3", "page_no": 3, "text": "60 mL"},
+        {"image": "kb/copy.png", "page_ref": "b:1", "page_no": 1, "text": "50 mL"},
+    ]
+
+    result = list(_events(run(pages)))[-2]["data"]
+
+    assert result["images"] == ["/media/pages/kb/page.png", "/media/pages/kb/next.png"]
+    assert result["reference"]["pages"] == [*pages[:2], {**pages[2], "duplicate_preview": True}]
+    assert "duplicate_preview" not in pages[2]
 
 
 def test_truncated_vlm_stream_preserves_partial_body_without_saving(monkeypatch, vlm_answer):

@@ -5,6 +5,7 @@ from __future__ import annotations
 # 1. Python 标准库
 import io
 import re
+from contextlib import contextmanager
 from datetime import timedelta
 from enum import Enum
 from typing import BinaryIO
@@ -115,18 +116,22 @@ class MinioObjectStorage(BaseObjectStorage):
         retry_call(_do_upload, op_name="MinIO.upload_file", reconnect_fn=self._reopen, on_retry=_reset_file)
 
     def get(self, bucket: str, name: str) -> bytes:
-        safe_bucket = self.normalize_bucket(bucket)
         try:
-            response = self.client.get_object(bucket_name=safe_bucket, object_name=name)
-            try:
+            with self.open_read(bucket, name) as response:
                 return response.read()
-            finally:
-                response.close()
-                response.release_conn()
         except Exception:
-            logger.exception("MinIO.get failed bucket={}/{}", safe_bucket, name)
+            logger.exception("MinIO.get failed bucket={}/{}", bucket, name)
             self._reopen()
             raise
+
+    @contextmanager
+    def open_read(self, bucket: str, name: str):
+        response = self.client.get_object(bucket_name=self.normalize_bucket(bucket), object_name=name)
+        try:
+            yield response
+        finally:
+            response.close()
+            response.release_conn()
 
     def rm(self, bucket: str, name: str, *, strict: bool = False) -> None:
         safe_bucket = self.normalize_bucket(bucket)

@@ -21,6 +21,7 @@ from __001__rag.models import (
     RUN_DONE,
     STATUS_ENABLED,
     Document,
+    DocumentVersion,
     Knowledgebase,
     Task,
 )
@@ -47,11 +48,16 @@ def finalize_document(
     doc_name: str,
     started_at: str,
     start_wall: float,
+    version_id: str = "",
 ) -> None:
     """Chord 回调：所有切片处理完成后，更新 Document / Knowledgebase / Task 记录。
 
     ES 写入已在每个切片的 process_chunk_and_index 中独立完成。
     """
+    if version_id and not DocumentVersion.objects.filter(
+        id=version_id, document_id=doc_id, is_current="1",
+    ).exists():
+        return
     # 检查文档是否已被取消
     if Document.objects.filter(id=doc_id, run=RUN_CANCEL).exists():
         logger.info("文档已被取消，跳过汇总 doc_id={} task_id={}", doc_id, task_id)
@@ -120,6 +126,8 @@ def finalize_document(
         index_modes=",".join(modes),
         update_date=timezone.now(),
     )
+    if version_id:
+        DocumentVersion.objects.filter(id=version_id).update(text_chunk_count=chunk_num, text_token_count=token_num)
 
     try:
         es_service.update_doc_available(kb_id, doc_id, int(status_after))

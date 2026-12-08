@@ -188,3 +188,7 @@ class DocVersionListSerializer(serializers.Serializer):
 
     doc_id = serializers.CharField(max_length=64, help_text="文档 ID")
     tenant_id = serializers.CharField(required=False, default="", allow_blank=True, max_length=64, help_text="租户 ID")
+
+
+class DocVersionActivateSerializer(DocVersionListSerializer):
+    version_id = serializers.CharField(max_length=64)

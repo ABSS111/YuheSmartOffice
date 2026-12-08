@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from __001__rag.intent.base import IntentResult
 from __001__rag.intent.service import IntentService
 from __001__rag.llm.service import LLMService
-from __001__rag.models import ChunkMethod, Document, Knowledgebase
+from __001__rag.models import ChunkMethod, Document, DocumentVersion, Knowledgebase
 from __001__rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
 from __001__rag.search import es_service
 from __001__rag.api.utils import doc_to_dict
@@ -441,7 +441,7 @@ def _first_highlight(value: Any) -> str | None:
 
 @transaction.atomic
 def _create_chunk(data: dict[str, Any]) -> str:
-    doc = _get_document(data["doc_id"])
+    doc = Document.objects.select_for_update().get(id=data["doc_id"])
     es_doc, token_count = build_chunk_create_doc(
         doc_id=doc.id,
         doc_name=doc.name or "",
@@ -450,8 +450,13 @@ def _create_chunk(data: dict[str, Any]) -> str:
         important_kwd=data.get("important_kwd", []),
         question_kwd=data.get("question_kwd", []),
         tag_kwd=data.get("tag_kwd", []),
-        available_int=int(data.get("available_int", 1)),
+        available_int=min(int(doc.status), int(data.get("available_int", 1))),
     )
+    version = DocumentVersion.objects.filter(document_id=doc.id, is_current="1").first()
+    if version:
+        es_doc["document_version_id_kwd"] = version.id
+        if version.version > 1:
+            es_doc["id"] = f"{version.id}_{es_doc['id']}"
     errors = es_service.create_chunk(doc.kb_id, es_doc)
     if errors:
         raise RuntimeError(f"Index updating failure: {errors}")

@@ -6,6 +6,7 @@ import csv
 import hashlib
 import sys
 from datetime import timedelta
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -134,7 +135,9 @@ def test_upload_skips_same_bytes_even_when_filename_differs(monkeypatch):
 
     kb = _make_kb("kb-same")
     put = Mock()
+    read = Mock(side_effect=lambda *_: BytesIO(b"identical document"))
     monkeypatch.setattr(document_views.minio_service, "put", put)
+    monkeypatch.setattr(document_views.minio_service, "open_read", read)
 
     first = _upload("first.txt", b"identical document", kb)
     second = _upload("renamed.txt", b"identical document", kb)
@@ -145,9 +148,32 @@ def test_upload_skips_same_bytes_even_when_filename_differs(monkeypatch):
     assert second["uploaded_name"] == "renamed.txt"
     assert second["name"] == "first.txt"
     assert put.call_count == 1
+    read.assert_called_once()
     assert Document.objects.filter(kb_id=kb.id).count() == 1
     assert File.objects.filter(parent_id=put.call_args.args[0]).count() == 1
     assert DocumentVersion.objects.filter(document_id=first["id"]).count() == 1
+
+
+@pytest.mark.django_db
+def test_equal_upload_digests_with_different_bytes_stay_separate(monkeypatch):
+    from __003__document import views as document_views
+
+    kb = _make_kb("kb-collision")
+    objects = {}
+    monkeypatch.setattr(document_views, "sha256_bytes", lambda _: "a" * 64)
+    monkeypatch.setattr(document_views.minio_service, "put", lambda bucket, key, data, _: objects.update({(bucket, key): data}))
+    monkeypatch.setattr(document_views.minio_service, "open_read", lambda bucket, key: BytesIO(objects[bucket, key]))
+
+    first = _upload("manual.txt", b"first file", kb)
+    second = _upload("manual.txt", b"other file", kb)
+    repeated = _upload("copy.txt", b"other file", kb)
+
+    assert not first["duplicate"] and not second["duplicate"]
+    assert first["id"] != second["id"]
+    assert repeated["duplicate"] and repeated["id"] == second["id"]
+    assert len(objects) == 2
+    assert Document.objects.filter(kb_id=kb.id, content_sha256="a" * 64).count() == 2
+    assert Document.objects.filter(kb_id=kb.id).values("dedupe_key").distinct().count() == 2
 
 
 @pytest.mark.django_db
@@ -214,6 +240,7 @@ def test_concurrent_same_content_uploads_create_one_document(monkeypatch):
 
     monkeypatch.setattr(document_views.minio_service, "put", put)
     monkeypatch.setattr(document_views.minio_service, "rm", rm)
+    monkeypatch.setattr(document_views.minio_service, "open_read", lambda _, name: BytesIO(stored_objects[name]))
 
     def upload(name: str) -> dict:
         close_old_connections()

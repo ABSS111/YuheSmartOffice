@@ -1,0 +1,65 @@
+{
+  "totals": {
+    "question_count": 100,
+    "answered": 88,
+    "vision_answered": 0,
+    "vlm_fallback": 88,
+    "cached": 0,
+    "foreign_context": 0,
+    "failed_requests": 12,
+    "http_attempts": 100,
+    "first_pass_answered": 88,
+    "first_pass_vision_answered": 0,
+    "latency_mean_s": 70.18,
+    "latency_p95_s": 107.247,
+    "first_token_mean_s": 65.81,
+    "first_token_p95_s": 104.171,
+    "candidate_pages_mean": 9,
+    "question_types": {
+      "single_source": 89,
+      "cross_page": 11
+    }
+  },
+  "metrics": {
+    "context_precision": {
+      "mean": 0.9184210525515277,
+      "count": 19
+    },
+    "context_recall": {
+      "mean": 0.9833333333333333,
+      "count": 30
+    },
+    "faithfulness": {
+      "mean": 0.7077659159871502,
+      "count": 18
+    },
+    "answer_relevancy": {
+      "mean": 0.8929107653391846,
+      "count": 20
+    },
+    "factual_correctness": {
+      "mean": 0.47000000000000003,
+      "count": 18
+    },
+    "multimodal_faithfulness": {
+      "mean": null,
+      "count": 0
+    },
+    "retrieved_page_hit_at_3": {
+      "mean": 0.7727272727272727,
+      "count": 88
+    },
+    "retrieved_page_recall": {
+      "mean": 1.0,
+      "count": 88
+    },
+    "page_hit_at_3": {
+      "mean": 0.0,
+      "count": 88
+    },
+    "page_recall": {
+      "mean": 0.0,
+      "count": 88
+    }
+  }
+}
