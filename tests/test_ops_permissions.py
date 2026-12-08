@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from django.test import RequestFactory
 
-from __001__rag.models import AuditLog, UsageLog, UserRole
-from __001__rag.ops import has_role, request_tenant_id, request_user_id, require_role, write_audit, write_usage
+from apps.rag.models import AuditLog, UsageLog, UserRole
+from apps.rag.ops import has_role, request_tenant_id, request_user_id, require_role, write_audit, write_usage
 
 
 @pytest.mark.django_db

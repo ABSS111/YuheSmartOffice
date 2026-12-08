@@ -113,6 +113,6 @@ package = false
 py-modules = []
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "__000__django.settings"
+DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py", "*_test.py"]
 testpaths = ["tests"]

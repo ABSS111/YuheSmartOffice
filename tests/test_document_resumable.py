@@ -13,8 +13,8 @@ from uuid import uuid4
 import pytest
 from redis.exceptions import RedisError
 
-from __001__rag.models import Document, DocumentUpload, DocumentVersion, File, File2Document, Knowledgebase
-from __003__document import resumable
+from apps.rag.models import Document, DocumentUpload, DocumentVersion, File, File2Document, Knowledgebase
+from apps.document import resumable
 
 pytestmark = pytest.mark.django_db(transaction=True)
 ROOT = "/v1/document/uploads"

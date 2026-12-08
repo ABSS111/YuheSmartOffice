@@ -6,7 +6,7 @@ from pathlib import Path
 from langfuse import Evaluation
 from langfuse.openai import OpenAI
 
-from base.config import Config
+from apps.core.config import Config
 
 from .langfuse_client import get_langfuse_client
 

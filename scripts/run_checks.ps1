@@ -17,15 +17,15 @@ $env:CACHE_BACKEND = "locmem"
 
 Write-Host "== Python syntax check =="
 & $Python -m py_compile `
-    "__000__django\middleware.py" `
-    "__001__rag\ops.py" `
-    "__001__rag\management\commands\check_tenant_isolation.py" `
-    "__002__kb\views.py" `
-    "__005__conversation\views.py" `
-    "__006__llm\views.py"
+    "config\middleware.py" `
+    "apps\rag\ops.py" `
+    "apps\rag\management\commands\check_tenant_isolation.py" `
+    "apps\kb\views.py" `
+    "apps\conversation\views.py" `
+    "apps\llm\views.py"
 
 Write-Host "== Frontend JavaScript syntax check =="
-$html = Get-Content "__011__frontend\index.html" -Raw -Encoding UTF8
+$html = Get-Content "frontend\index.html" -Raw -Encoding UTF8
 $scripts = [regex]::Matches($html, '<script>([\s\S]*?)</script>') | ForEach-Object { $_.Groups[1].Value }
 $joined = [string]::Join("`n", $scripts)
 $tmpJs = Join-Path ([System.IO.Path]::GetTempPath()) ("yf-rag-frontend-check-" + [System.Guid]::NewGuid().ToString("N") + ".js")

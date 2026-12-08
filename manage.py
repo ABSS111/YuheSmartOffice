@@ -6,7 +6,7 @@ import sys
 
 def main():
     """运行管理任务。"""
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "__000__django.settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

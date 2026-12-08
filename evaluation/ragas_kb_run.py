@@ -157,7 +157,7 @@ def saved_candidate_pages(answers, source, run_id):
     import django
 
     django.setup()
-    from __001__rag.models import Conversation
+    from apps.rag.models import Conversation
 
     conversation_ids = [row["conversation_id"] for row in answers.values()
                         if row["status"] == "ok" and "candidate_page_numbers" not in row]
@@ -403,7 +403,7 @@ if __name__ == "__main__":
         parser.error("请求和评分并发数至少为 1。")
     if args.follow_answers and args.retry_failed:
         parser.error("跟随作业期间不能重复发起线上请求。")
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "__000__django.settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     from django.conf import settings
 
     source = json.loads((args.out / "source.json").read_text(encoding="utf-8"))

@@ -8,11 +8,11 @@ from unittest.mock import Mock
 import fitz
 from PIL import Image
 
-from __001__rag.parse.utils.page_locations import PageLocations, mineru_page_sources, pdf_page_sources
-from __001__rag.retrieval.utils.page_matching import link_page_references
-from __005__conversation.utils.service import chunks_format
-from __010__colpali.index import vision_index
-from __010__colpali.retrieve import retriever
+from apps.rag.parse.utils.page_locations import PageLocations, mineru_page_sources, pdf_page_sources
+from apps.rag.retrieval.utils.page_matching import link_page_references
+from apps.conversation.utils.service import chunks_format
+from apps.colpali.index import vision_index
+from apps.colpali.retrieve import retriever
 
 
 def _encoded_image():

@@ -4,12 +4,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from __010__colpali.index import vision_index
+from apps.colpali.index import vision_index
 
 
 @pytest.fixture
 def byaldi(monkeypatch):
-    from __010__colpali.index import byaldi_index
+    from apps.colpali.index import byaldi_index
 
     monkeypatch.setattr(byaldi_index, "_models", {})
     monkeypatch.setattr(vision_index, "_indexes", {})
@@ -138,7 +138,7 @@ def test_failed_commit_restores_byaldi_snapshot_after_replacing_document(byaldi,
         byaldi[0].srsly.write_gzip_json(staged / "metadata.json.gz", {"2": metadata})
 
     monkeypatch.setattr(byaldi[0].VisionIndex, "add_to_index", add)
-    monkeypatch.setattr("__010__colpali.index.converters.convert_file_to_pdf", lambda path: path)
+    monkeypatch.setattr("apps.colpali.index.converters.convert_file_to_pdf", lambda path: path)
     document = vision_index.VisionDocument(str(source), "doc", "v2.pdf", "v2")
 
     with pytest.raises(ValueError, match="commit failed"):

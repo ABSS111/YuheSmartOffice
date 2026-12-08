@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.test import RequestFactory, override_settings
 
-from __000__django.middleware import TenantAuthContextMiddleware
+from config.middleware import TenantAuthContextMiddleware
 
 
 def _ok_response(request):

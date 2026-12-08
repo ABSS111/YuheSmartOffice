@@ -67,11 +67,11 @@ def save_json(path, data):
 
 
 def database_source():
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "__000__django.settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     django.setup()
     from django.conf import settings
-    from __001__rag.models import Document, Knowledgebase
-    from __001__rag.storage import minio_service
+    from apps.rag.models import Document, Knowledgebase
+    from apps.rag.storage import minio_service
 
     kb = Knowledgebase.objects.get(name="大模型", tenant_id="default", status="1")
     documents = list(Document.objects.filter(kb_id=kb.id, status="1").order_by("id"))

@@ -4,9 +4,9 @@ from uuid import uuid4
 
 import pytest
 
-from __001__rag.models import Document, DocumentVersion, File, File2Document, Knowledgebase
-from __001__rag.utils.files import sha256_bytes
-from __003__document import versions
+from apps.rag.models import Document, DocumentVersion, File, File2Document, Knowledgebase
+from apps.rag.utils.files import sha256_bytes
+from apps.document import versions
 
 
 @pytest.fixture

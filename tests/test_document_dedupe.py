@@ -15,8 +15,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.utils import timezone
 
-from __001__rag.models import Document, DocumentVersion, File, File2Document, Knowledgebase
-from __001__rag.utils.document_dedupe import (
+from apps.rag.models import Document, DocumentVersion, File, File2Document, Knowledgebase
+from apps.rag.utils.document_dedupe import (
     build_document_dedupe_key,
     choose_canonical_document,
     has_complete_indexing,
@@ -73,7 +73,7 @@ def _make_doc(
 
 
 def _upload(file_name: str, body: bytes, kb: Knowledgebase) -> dict:
-    from __003__document.views import _upload_single_file
+    from apps.document.views import _upload_single_file
 
     return _upload_single_file(
         SimpleUploadedFile(file_name, body, content_type="text/plain"),
@@ -131,7 +131,7 @@ def test_canonical_document_prefers_complete_current_mode_then_oldest():
 
 @pytest.mark.django_db
 def test_upload_skips_same_bytes_even_when_filename_differs(monkeypatch):
-    from __003__document import views as document_views
+    from apps.document import views as document_views
 
     kb = _make_kb("kb-same")
     put = Mock()
@@ -156,7 +156,7 @@ def test_upload_skips_same_bytes_even_when_filename_differs(monkeypatch):
 
 @pytest.mark.django_db
 def test_equal_upload_digests_with_different_bytes_stay_separate(monkeypatch):
-    from __003__document import views as document_views
+    from apps.document import views as document_views
 
     kb = _make_kb("kb-collision")
     objects = {}
@@ -178,7 +178,7 @@ def test_equal_upload_digests_with_different_bytes_stay_separate(monkeypatch):
 
 @pytest.mark.django_db
 def test_same_content_is_allowed_in_another_kb(monkeypatch):
-    from __003__document import views as document_views
+    from apps.document import views as document_views
 
     kb_a = _make_kb("kb-a")
     kb_b = _make_kb("kb-b")
@@ -197,7 +197,7 @@ def test_same_content_is_allowed_in_another_kb(monkeypatch):
 
 @pytest.mark.django_db
 def test_legacy_mode_new_same_name_files_use_different_object_keys(monkeypatch, settings):
-    from __003__document import views as document_views
+    from apps.document import views as document_views
 
     settings.CHUNK_LEGACY_COMPAT = True
     kb = _make_kb("kb-legacy")
@@ -220,7 +220,7 @@ def test_concurrent_same_content_uploads_create_one_document(monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier, Lock
     from django.db import close_old_connections
-    from __003__document import views as document_views
+    from apps.document import views as document_views
 
     kb = _make_kb("kb-concurrent")
     upload_barrier = Barrier(2)
@@ -270,7 +270,7 @@ def test_concurrent_same_content_uploads_create_one_document(monkeypatch):
 def test_storage_address_prefers_location_then_legacy_name(
     monkeypatch, settings, saved_location, expected_object_name
 ):
-    from __001__rag.storage import minio_service
+    from apps.rag.storage import minio_service
 
     settings.CHUNK_LEGACY_COMPAT = False
     kb = _make_kb("kb-storage-address")
@@ -301,7 +301,7 @@ def test_storage_address_prefers_location_then_legacy_name(
 def test_backfill_dry_run_reports_duplicates_and_apply_assigns_one_key(
     monkeypatch, tmp_path
 ):
-    from __001__rag.storage import minio_service
+    from apps.rag.storage import minio_service
 
     kb = _make_kb("kb-backfill", rag_mode="text")
     old = _make_doc(
@@ -341,8 +341,8 @@ def test_backfill_dry_run_reports_duplicates_and_apply_assigns_one_key(
 
 @pytest.mark.django_db
 def test_deleting_canonical_promotes_historical_duplicate(monkeypatch):
-    from __003__document import views as document_views
-    from __001__rag.storage import minio_service
+    from apps.document import views as document_views
+    from apps.rag.storage import minio_service
 
     kb = _make_kb("kb-promote")
     digest = hashlib.sha256(b"kept bytes").hexdigest()
@@ -359,7 +359,7 @@ def test_deleting_canonical_promotes_historical_duplicate(monkeypatch):
     monkeypatch.setattr(document_views, "_cleanup_doc_es_by_id", lambda *args, **kwargs: None)
     monkeypatch.setitem(
         sys.modules,
-        "__010__colpali.tasks",
+        "apps.colpali.tasks",
         SimpleNamespace(rebuild_kb_vision_index=lambda kb_id: 0),
     )
 

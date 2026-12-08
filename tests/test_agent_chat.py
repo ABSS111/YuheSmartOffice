@@ -16,15 +16,15 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from rest_framework.test import APIClient
 
-from __001__rag.chunk.utils import documents
-from __001__rag.models import LLM, LLMFactories
-from __001__rag.search.es_service import es_service
-from __015__auth.views import make_token
-from agents.models import AgentConversation, Tool
-from agents.configuration.snapshots import AgentConfigError
-from agents.runtime import conversations, factory, knowledge, views as chat_views, workflow
-from agents.runtime.checkpoints import AgentSessionBusyError, agent_thread_id, open_agent_checkpointer
-from agents.runtime.factory import build_agent_model
+from apps.rag.chunk.utils import documents
+from apps.rag.models import LLM, LLMFactories
+from apps.rag.search.es_service import es_service
+from apps.auth.views import make_token
+from apps.agents.models import AgentConversation, Tool
+from apps.agents.configuration.snapshots import AgentConfigError
+from apps.agents.runtime import conversations, factory, knowledge, views as chat_views, workflow
+from apps.agents.runtime.checkpoints import AgentSessionBusyError, agent_thread_id, open_agent_checkpointer
+from apps.agents.runtime.factory import build_agent_model
 
 
 @pytest.fixture
@@ -572,7 +572,7 @@ def test_knowledge_permission_is_checked_again_before_retrieval(agent_chat_setup
 def test_agent_retrieval_builds_an_es_request_for_only_the_bound_index(monkeypatch, settings):
     settings.CUSTOM_KB_ID = "global-kb"
     monkeypatch.setattr(documents, "build_query_embedding", Mock(return_value=[0.1]))
-    search_module = import_module("__001__rag.search.es_service")
+    search_module = import_module("apps.rag.search.es_service")
     monkeypatch.setattr(search_module, "token_string", lambda text: text)
     execute = Mock(return_value=SimpleNamespace(chunks=[]))
     monkeypatch.setattr(es_service, "_execute_search", execute)

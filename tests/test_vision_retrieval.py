@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from PIL import Image
 
-from __010__colpali.retrieve import retriever
+from apps.colpali.retrieve import retriever
 
 
 def _result(color, page_no, doc_id="doc-a"):

@@ -103,7 +103,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # MinIO —— 对象存储：文档原文件 / 解析出的图片 / 页图
-  # 桶 kb-vision 由代码首次使用时自动创建（__001__rag/storage/factory.py:49）
+  # 桶 kb-vision 由代码首次使用时自动创建（apps/rag/storage/factory.py:49）
   # 健康检查桶 txtxtxtxt1（settings.py:351）同样自动创建
   #
   # 归在 storage profile 下：镜像缺失时不会阻塞 Redis / ES 启动。

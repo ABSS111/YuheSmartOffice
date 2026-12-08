@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from __001__rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
-from __005__conversation.utils import service
+from apps.rag.retrieval.utils.highlight import highlight_excerpt, question_highlight_pattern
+from apps.conversation.utils import service
 
 
 @pytest.mark.parametrize(

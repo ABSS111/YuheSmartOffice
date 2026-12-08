@@ -75,8 +75,8 @@ case "${1:-}" in
 
         # --preload: 在 master 进程中加载 Django 应用（含字典），worker 通过 fork 继承
         # 避免每个 worker 独立执行 AppConfig.ready() 导致重复加载
-        exec gunicorn __000__django.wsgi:application \
-            --config python:__000__django.gunicorn_conf \
+        exec gunicorn config.wsgi:application \
+            --config python:config.gunicorn_conf \
             --bind "0.0.0.0:${DJANGO_BIND_PORT:-9380}" \
             --workers "${GUNICORN_WORKERS:-4}" \
             --timeout "${GUNICORN_TIMEOUT:-120}" \
@@ -99,7 +99,7 @@ case "${1:-}" in
         log_info "  Log Level:   ${CELERY_LOG_LEVEL:-info}"
 
         # exec 替换当前进程，确保信号正确传递
-        exec celery -A __000__django worker \
+        exec celery -A config worker \
             --pool=eventlet \
             --loglevel="${CELERY_LOG_LEVEL:-info}" \
             --concurrency="${CELERY_CONCURRENCY:-8}" \

@@ -55,11 +55,11 @@ powershell -ExecutionPolicy Bypass -File scripts\start_vision_worker.ps1
 自检：
 
 ```powershell
-.\.venv\Scripts\celery.exe -A __000__django inspect ping
+.\.venv\Scripts\celery.exe -A config inspect ping
 ```
 
 实测基线见：
 
 ```text
-__000__doc\__003__operations\当前实测环境与测试数据.md
+docs\operations\当前实测环境与测试数据.md
 ```

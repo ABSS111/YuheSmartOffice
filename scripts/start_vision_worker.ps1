@@ -12,4 +12,4 @@ $env:ENABLE_VISION_WORKER = "True"
 Write-Host "Starting VLM-RAG vision worker..."
 Write-Host "This worker requires local Torch/Byaldi/ColPali dependencies and model files."
 
-.\.venv\Scripts\celery.exe -A __000__django worker -n vision@local -Q vision -P solo -c $Concurrency --loglevel=$LogLevel
+.\.venv\Scripts\celery.exe -A config worker -n vision@local -Q vision -P solo -c $Concurrency --loglevel=$LogLevel

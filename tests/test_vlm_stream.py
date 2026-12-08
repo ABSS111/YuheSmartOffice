@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from __005__conversation.utils import service, stream_completion
-from __010__colpali.generate import responder
-from __010__colpali.retrieve import page_dedup
+from apps.conversation.utils import service, stream_completion
+from apps.colpali.generate import responder
+from apps.colpali.retrieve import page_dedup
 
 
 def _chunk(text, finish_reason=None):

@@ -18,7 +18,7 @@ from ragas.metrics import (
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from base.config import Config
+from apps.core.config import Config
 
 # 1. 加载生成的数据集
 # 使用with语句打开JSON文件，确保文件正确关闭，指定编码为utf-8
